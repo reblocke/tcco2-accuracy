@@ -15,8 +15,8 @@ The reference population comprises patients who undergo arterial blood gas testi
 - [Compare results across readings and settings](https://reblocke.github.io/tcco2-accuracy/research.html#results-across-settings)
 - [Read the methods](docs/WEB_APP.md) and [review the public data release](models/pages/conditional-release.json)
 
-The calculator is for research use. Independent biostatistical review and validation
-of individual-patient coverage are pending. Preliminary results were presented at
+The calculator is for research use. An independent statistician approved the manuscript methods.
+External validation of individual prediction interval coverage and threshold calibration was outside the project scope. Preliminary results were presented at
 ATS and CHEST in 2025. The Original Research, Short Report and supplement are available as working drafts.
 
 The current predictions use the [joint Bayesian agreement model](docs/FUTURE_SETTING.md)
@@ -30,9 +30,9 @@ analysis, including the correction to its mixed-log and analytic variance equati
 
 ## Works in progress
 
-The four-setting figures show how likely simultaneous PaCO₂ is to reach 45 or 52 mmHg after **an observed TcCO₂ reading**. At each reading, the classification bars show what a paired ABG would reveal if TcCO₂ ≥45 mmHg were called positive. Separate policy figures count who receives an ABG per 100 eligible testing occasions. [Threshold probabilities](works-in-progress/classification-figure.png) · [Classification at each reading](works-in-progress/classification-by-reading.png) · [ABG policies](works-in-progress/referral-tables.md)
+The four-setting figures show how likely simultaneous PaCO₂ is to reach 45 or 52 mmHg after **an observed TcCO₂ reading**. At each reading, the classification bars show what a paired ABG would reveal if TcCO₂ ≥45 mmHg were called positive. The policy figures estimate ABG referrals and residual errors per 100 eligible, patient-weighted testing occasions. [Threshold probabilities](works-in-progress/classification-figure.png) · [Classification at each reading](works-in-progress/classification-by-reading.png) · [ABG policies](works-in-progress/referral-tables.md)
 
-The manuscript packet includes the Original Research, Short Report, supplement, redlines, and questions for independent statistical review. [Works in progress](works-in-progress/README.md) · [Next steps for manuscript review](docs/MANUSCRIPT_OUTPUTS.md#next-steps-for-manuscript-review)
+The manuscript packet includes the Original Research, Short Report, supplement, redlines, and the questions addressed in statistical review. [Works in progress](works-in-progress/README.md) · [Next steps for manuscript review](docs/MANUSCRIPT_OUTPUTS.md#next-steps-for-manuscript-review)
 
 ## Choose a Route
 

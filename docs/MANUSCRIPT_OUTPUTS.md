@@ -4,13 +4,11 @@ The [coauthor index](../works-in-progress/README.md) links the Original Research
 
 ## Next steps for manuscript review
 
-The GitHub code review of the November 25 figure revision closed with no findings. Independent biostatistical review is pending. [Code review of PR #26](https://github.com/reblocke/tcco2-accuracy/pull/26#issuecomment-7179635877)
+An independent statistician approved the manuscript methods and the separate historical agreement methods. The public packet and aggregate tables record their status at the time of release. Original Research and its supplement lead coauthor review. The Short Report is a standalone alternative. Coauthors still need to confirm authorship, affiliations, ethics and AI disclosures, and the submission format. Proof the selected paper in Word. [Historical reviewer questions](../works-in-progress/reviewer-questions.md) · [Figure code review](https://github.com/reblocke/tcco2-accuracy/pull/26#issuecomment-7179635877)
 
-Send Dustin the packet. Ask him to review first-day patient weighting, whether agreement holds across arterial levels within each setting, and the influence of the four ambulatory studies. Have him independently derive the 1.161 mmHg outward margin on the same 75 study rows and check the per-reading error caps and residual errors per 100 eligible occasions. Some patients would still need an ABG for pH or oxygenation. [Reviewer questions](../works-in-progress/reviewer-questions.md) · [Agreement calculation](../works-in-progress/overall-envelope.R) · [ABG policy tables](../works-in-progress/referral-tables.md)
+Both ambulatory threshold probabilities are available at all 81 readings. Their pointwise credible bands retain gaps where the numerical precision check withheld an endpoint. [Affected readings](#threshold-risk-and-classification-given-an-exact-reading)
 
-Decide whether to keep the gaps in the ambulatory credible bands or evaluate more saved draws. Both threshold probabilities are available at all 81 readings. The bands meet the precision criteria at 37 readings for PaCO₂ ≥45 and 34 for ≥52. [Affected readings](#threshold-risk-and-classification-given-an-exact-reading)
-
-Choose the Original Research paper or the Short Report. Confirm authorship, affiliations, ethics and AI disclosures, then proof the selected paper. Double-space Table 2 in the full paper or check the Figure 1 caption in the Short Report PDF on both Macs. Testing individual-patient coverage and threshold calibration requires an independent cohort with paired measurements. [Clean drafts and redlines](../works-in-progress/README.md) · [Journal instructions](https://journals.sagepub.com/author-instructions/RSP)
+The study estimated simultaneous PaCO₂ conditional on observed TcCO₂. The secondary analysis modeled referrals and residual errors per 100 eligible testing occasions. External validation of prediction interval coverage and threshold calibration was outside the project scope. A future impact study could measure changes in ABG use and new arterial punctures.
 
 ## How to generate
 - Promote only current public agreement artifacts with:
