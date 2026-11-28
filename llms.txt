@@ -12,7 +12,7 @@ Abstract/poster stage. Results have been presented at ATS 2025 and CHEST 2025. T
 
 Statistical status:
 - Agreement method revision `agreement_natural_log_tau2_direct_v1` corrects the inherited mixed-log and analytic tau-squared uncertainty equations.
-- Browser and agreement-parameter outputs are provisional pending independent biostatistical review.
+- Independent statistical review of the manuscript methods is complete. Individual prediction interval coverage and threshold calibration have not been evaluated in an external paired cohort.
 - Legacy downstream outputs under artifacts/ remain frozen. Current manuscript figures and aggregate tables are indexed in works-in-progress/README.md.
 - Current validation-ticket states and minimum completion evidence are maintained in docs/PLAN.md.
 

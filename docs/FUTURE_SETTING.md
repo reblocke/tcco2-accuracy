@@ -27,7 +27,9 @@ To reproduce the row-level archive audit, run `uv run python scripts/future_sett
 
 The public fit uses the Conway summaries. Its conditional table uses synthetic prior bin centers and weights, with `P(PaCO₂ ≥ 45 mmHg)` on the 35–55 mmHg TcCO₂ grid at intervals of 5 mmHg. The ED/inpatient mapping draws on acute respiratory failure studies. The PFT mapping draws on lung-function studies, including respiratory inpatients. Each mapping assumes a comparable mix of setting effects within the ABG-observed target cohort. A cleared public stratum supplies one kernel for the predictive, variance and inverse tables. Discrete posterior quantiles are observed support points. A pointwise interval for a population endpoint has its own quantity label.
 
-### Fixed empirical TriNetX application
+### Offline cohort using one index measurement per patient
+
+The manuscript and default Pages lookup give each patient equal total weight across eligible results on the first testing day in the selected setting. The offline workflow below answers a separate question using one index measurement per patient.
 
 After the private provenance and destination have been approved, supply the eligible records from that workspace to `tcco2_accuracy.workflows.future_setting_inverse.infer_index_cohort` in memory. Supply an `EmpiricalPriorMetadata` object with non-sensitive cohort, eligibility and observation-window revisions, the public candidate run directory, and one target from `pft`, `ed_inp`, `icu`, `all`. Use `PatientInputColumns` for custom patient, encounter and order fields. The caller specifies the cohort and applies its window before this call.
 

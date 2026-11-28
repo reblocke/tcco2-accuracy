@@ -61,9 +61,9 @@
 </figure>
 <h3>After observing a TcCO₂ reading</h3>
 <p>The <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/classification-figure.png">threshold probability curves and 95% credible bands</a> show how likely simultaneous PaCO₂ is to reach 45 or 52 mmHg. The <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/classification-by-reading.png">classification bars</a> show how many of 100 occasions with that exact reading would be correctly or incorrectly classified by a single TcCO₂ cutoff of 45 mmHg.</p>
-<h3>Who receives an arterial blood gas?</h3>
-<p>The <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/referral-tables.md">whole-number device policies</a> allow at most a 1%, 5% or 10% modeled chance of error at each display classified without an ABG. The tables compare how many patients receive an ABG and how many errors remain per 100 eligible testing occasions. The <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/classification.md">forward classification table</a> gives population-wide sensitivity and specificity and the results of the continuous 40–50 mmHg strategy.</p>
-<p class="note">Research use only. Independent biostatistical review and validation of individual-patient coverage are pending.</p>
+<h3>Modeled referrals for arterial CO₂ classification</h3>
+<p>The <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/referral-tables.md">whole-number device policies</a> allow at most a 1%, 5% or 10% modeled chance of error at each display classified without an ABG. The tables estimate how many of 100 eligible, patient-weighted testing occasions could be classified without an ABG and how many misses and false positives would remain. The model assumes a usable TcCO₂ reading and a timely, definitive ABG for referrals. Actual changes in ABG use and new arterial punctures were unmeasured. A future impact study could measure them. The <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/classification.md">forward classification table</a> gives population-wide sensitivity and specificity and the results of the continuous 40–50 mmHg strategy.</p>
+<p class="note">Research use only. An independent statistician approved the manuscript methods. Individual prediction interval coverage and threshold calibration have not been tested in an independent cohort with paired measurements.</p>
 </section>
 <details id="lookup-tools"><summary>Synthetic example and local lookup files</summary>
 <section aria-label="Research lookups" class="predict">
@@ -95,7 +95,7 @@
   </div>
   <noscript><p>Enable JavaScript to look up a reading. The agreement table below is available here.</p></noscript>
   <div id="conditional-budget" hidden></div>
-  <details><summary>Open a local lookup</summary><label for="lookup-file">Offline lookup file (JSON)</label><input id="lookup-file" type="file" accept=".json,application/json"><small>Only this browser reads the file. A lookup contains precomputed results for integer readings from 20 to 100 mmHg.</small></details>
+  <details><summary>Open a local lookup</summary><label for="lookup-file">Offline lookup file (JSON)</label><input id="lookup-file" type="file" accept=".json,application/json"><small>Only this browser reads the file. The default lookup weights eligible arterial results across each patient’s first testing day. The offline index workflow selects one arterial measurement per patient. A lookup contains precomputed results for integer readings from 20 to 100 mmHg.</small></details>
 </section></details>
 <details id="comparison"><summary>Compare current and historical agreement intervals</summary>
 <section aria-labelledby="agreement-title"><div class="section-title"><h2 id="agreement-title">Agreement by source stratum</h2><span>95% intervals · mmHg</span></div>

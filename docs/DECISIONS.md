@@ -1,9 +1,11 @@
 # TcCO2 Accuracy — Decisions
 
+## Public research calculator wording, November 28, 2026
+
+The investigator confirmed independent statistical approval of the manuscript methods and historical agreement methods. The live research copy distinguishes the primary prediction for a simultaneous arterial result from modeled referrals for CO₂ classification. External paired validation and measurement of changes in ABG use were outside the project scope. The wording release uses the existing approved lookup and plot data. Earlier review-status entries describe the dates on which they were written.
+
 ## Open decisions
-- Independent biostatistical review is required before removing provisional warnings,
-  unfreezing downstream manuscript outputs, creating a final release tag, or making
-  submission-readiness claims.
+- Coauthor approval, authorship, disclosures and submission format remain open.
 - The distinction between 73 reported studies and 76 modeled effect rows, together with
   any estimator, clustering, or estimand changes, remains outside the TCCO2-003/004
   correction. The documented downstream implementation contract records the code design;
