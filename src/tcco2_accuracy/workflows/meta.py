@@ -10,9 +10,14 @@ import numpy as np
 import pandas as pd
 
 from .._files import write_text
-from ..conway_meta import AGREEMENT_METHOD_VERSION, RESULTS_STATUS, conway_group_summary
+from ..conway_meta import (
+    AGREEMENT_METHOD_VERSION,
+    ENDPOINT_CI_METHOD,
+    RESULTS_STATUS,
+    conway_group_summary,
+)
 from ..data import load_conway_group
-from ..io import CONWAY_GROUPS
+from ..io import CONWAY_GROUPS, endpoint_ci_method_label
 
 META_GROUP_LABELS: dict[str, str] = {
     "main": "Main analysis",
@@ -84,6 +89,10 @@ def run_meta_checks(
                 "loa_u": summary.loa_u,
                 "ci_l": summary.ci_l,
                 "ci_u": summary.ci_u,
+                "lower_ci_high": summary.loa_l + (summary.loa_l - summary.ci_l),
+                "upper_ci_low": summary.loa_u - (summary.ci_u - summary.loa_u),
+                "endpoint_ci_method": ENDPOINT_CI_METHOD,
+                "effect_rows": len(group_data),
             }
         )
 
@@ -102,6 +111,10 @@ def run_meta_checks(
             "loa_u",
             "ci_l",
             "ci_u",
+            "lower_ci_high",
+            "upper_ci_low",
+            "endpoint_ci_method",
+            "effect_rows",
         ],
     )
     invariants = _meta_invariants(summary_frame)
@@ -145,13 +158,16 @@ def format_meta_summary(
         "",
         f"Source: `{source}`.",
         f"Agreement method version: `{agreement_method_version}`.",
+        f"Endpoint CI method: `{endpoint_ci_method_label(summary)}`.",
         f"Results status: `{results_status}`.",
         "- Formula: SD_total = sqrt(sigma^2 + tau^2); LoA = delta ± 2 * SD_total.",
         "",
-        "| Population | Bias | SD | Tau2 | LoA L | LoA U | CI L | CI U |",
+        "| Population | Bias | SD | Tau2 | Lower limit | Upper limit | Lower endpoint 95% CI | Upper endpoint 95% CI |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for _, row in summary.iterrows():
+        lower_high = row.get("lower_ci_high", row["loa_l"] + (row["loa_l"] - row["ci_l"]))
+        upper_low = row.get("upper_ci_low", row["loa_u"] - (row["ci_u"] - row["loa_u"]))
         lines.append(
             "| "
             + " | ".join(
@@ -162,8 +178,8 @@ def format_meta_summary(
                     f"{row['tau2']:.2f}",
                     f"{row['loa_l']:.2f}",
                     f"{row['loa_u']:.2f}",
-                    f"{row['ci_l']:.2f}",
-                    f"{row['ci_u']:.2f}",
+                    f"{row['ci_l']:.2f} to {lower_high:.2f}",
+                    f"{upper_low:.2f} to {row['ci_u']:.2f}",
                 ]
             )
             + " |"

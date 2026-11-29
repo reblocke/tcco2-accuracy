@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 # Reviewed fingerprints of the private source provenance record and manuscript restage.
@@ -61,6 +63,7 @@ def verified_stage_inputs(original, stage, archive):
 
 
 def private_destination(out):
+    out = out.resolve()
     root = Path(__file__).resolve().parents[2]
     if (
         (root / ".git").exists()
@@ -70,6 +73,22 @@ def private_destination(out):
         raise ValueError("Use the approved private workspace for empirical outputs")
     if not out.is_dir():
         raise ValueError("Private output directory must exist")
+
+
+@contextmanager
+def stage_private_directory(destination):
+    """Publish a complete packet atomically into an existing empty private directory."""
+    destination = destination.resolve()
+    private_destination(destination)
+    # The temporary packet is a sibling until the final atomic rename.
+    private_destination(destination.parent)
+    if any(destination.iterdir()):
+        raise ValueError("Supply an empty private output directory")
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        staged = Path(tmp) / "packet"
+        staged.mkdir(mode=0o700)
+        yield staged
+        staged.replace(destination)
 
 
 def read_prior(out, target):

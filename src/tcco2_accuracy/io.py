@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from .bootstrap import bootstrap_group_draws
-from .conway_meta import conway_group_summary
+from .conway_meta import ENDPOINT_CI_METHOD, conway_group_summary
 from .core._params import ParameterFallback
 from .data import load_conway_group
 from .simulation import (
@@ -105,6 +105,7 @@ def bootstrap_loa_summary(
                 "loa_u_q025": float(loa_u_q.loc[0.025]),
                 "loa_u_q50": float(loa_u_q.loc[0.5]),
                 "loa_u_q975": float(loa_u_q.loc[0.975]),
+                "endpoint_ci_method": ENDPOINT_CI_METHOD,
                 "corrected_analytic_loa_l": summary.loa_l,
                 "corrected_analytic_loa_u": summary.loa_u,
                 "corrected_analytic_ci_l": summary.ci_l,
@@ -151,7 +152,7 @@ def format_bootstrap_summary(
         [
             "",
             "LoA bounds shown as 2.5/50/97.5% bootstrap quantiles;",
-            "corrected analytic CI shown as outer CI bounds from the same method revision.",
+            f"corrected analytic CI gives the outer endpoint bounds (`{endpoint_ci_method_label(summary)}`).",
             "",
             "| Group | LoA L q2.5 | LoA L q50 | LoA L q97.5 | LoA U q2.5 | LoA U q50 | LoA U q97.5 | Corrected analytic CI L | Corrected analytic CI U | Width ratio | Width gap |",
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -190,6 +191,16 @@ def format_bootstrap_summary(
 
 def _extract_bootstrap_mode(params: pd.DataFrame) -> str | None:
     return _extract_single_value(params, "bootstrap_mode")
+
+
+def endpoint_ci_method_label(frame: pd.DataFrame) -> str:
+    """Report the supplied analytic CI provenance, including older unversioned frames."""
+    if "endpoint_ci_method" not in frame:
+        return "unrecorded"
+    methods = frame["endpoint_ci_method"].unique()
+    if len(methods) != 1 or pd.isna(methods[0]):
+        raise ValueError("Expected a single endpoint CI method in the summary")
+    return str(methods[0])
 
 
 def _extract_single_value(frame: pd.DataFrame, column: str) -> str | None:

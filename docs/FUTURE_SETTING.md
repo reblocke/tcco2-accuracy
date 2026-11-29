@@ -23,6 +23,27 @@ Each command creates a uniquely named run under `.pytest_tmp/future-setting/` an
 
 To fit only the overall public stratum, run `make future-setting-fit FUTURE_SETTING_ARGS='--run-id public-main --stratum main'`. The public command accepts `main`, `icu`, `arf`, or `lft` and defaults to all four. The interval bridge covers each selected stratum. Resuming a run preserves its original selection. Start a new run ID after committing a revised adjudication ledger.
 
+### Replaying the November 17 release
+
+The conditional lookup release records the whole-file fingerprint of `conway_meta.py` along with nine other inputs. The subsequent agreement-endpoint revision changed that file. Commit `c279a9f93f2bb88e057e90c756f053d723af184f` matches all ten input hashes in `models/pages/conditional-release.json`. From the project root, set `HIST_CHECKOUT` to a fresh checkout path in private scratch and create the detached worktree.
+
+```sh
+git worktree add --detach "$HIST_CHECKOUT" c279a9f93f2bb88e057e90c756f053d723af184f
+```
+
+For a **sampler resume**, use the commit in that run's own `manifest.json`. The earlier `public-adjudicated-v2` fit used for ICU, ARF and LFT has nine recorded inputs at `240b29abc93e12010fcb4463825434b10b2c15ab`, including an earlier source ledger. Its manifest also identifies the CmdStan archive and compiled model, OS, compiler, Python and NumPy versions. On the matching runtime, set `SAVED_FITS` to the directory of complete archived run folders and `FIT_CHECKOUT` to a fresh private path. Copy the run before resuming so its original receipts are preserved.
+
+```sh
+RUN_ID=public-adjudicated-v2
+FIT_REV=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["git_commit"])' "$SAVED_FITS/$RUN_ID/manifest.json")
+git worktree add --detach "$FIT_CHECKOUT" "$FIT_REV"
+mkdir -p "$FIT_CHECKOUT/.pytest_tmp/future-setting"
+cp -R "$SAVED_FITS/$RUN_ID" "$FIT_CHECKOUT/.pytest_tmp/future-setting/"
+make -C "$FIT_CHECKOUT" future-setting-fit FUTURE_SETTING_ARGS="--run-id $RUN_ID --resume"
+```
+
+For the overall fit, set `RUN_ID=public-main-simon-2003` and repeat with its manifest and a fresh fit checkout. For **export of the four agreement assets**, place both completed saved directories under `$HIST_CHECKOUT/.pytest_tmp/future-setting/` in the release checkout and run `(cd "$HIST_CHECKOUT" && uv run --locked python scripts/export_pages_predictions.py)`. The conditional lookup export reads its separate archived interval-precision run. [Conditional lookup export](MANUSCRIPT_OUTPUTS.md#approved-summary-export)
+
 To reproduce the row-level archive audit, run `uv run python scripts/future_setting_validation.py --archive PATH` with the untracked Figshare RData. It verifies the archive checksum, four source memberships, paired and participant counts, source variances, and repeated-measures adjustment. The receipt includes each row's signed midpoint and SD discrepancy. To check the empirical-prior interface with invented encounter records against a completed public ICU candidate, run `uv run python scripts/future_setting_validation.py --public-run RUN_DIRECTORY`.
 
 The public fit uses the Conway summaries. Its conditional table uses synthetic prior bin centers and weights, with `P(PaCO₂ ≥ 45 mmHg)` on the 35–55 mmHg TcCO₂ grid at intervals of 5 mmHg. The ED/inpatient mapping draws on acute respiratory failure studies. The PFT mapping draws on lung-function studies, including respiratory inpatients. Each mapping assumes a comparable mix of setting effects within the ABG-observed target cohort. A cleared public stratum supplies one kernel for the predictive, variance and inverse tables. Discrete posterior quantiles are observed support points. A pointwise interval for a population endpoint has its own quantity label.

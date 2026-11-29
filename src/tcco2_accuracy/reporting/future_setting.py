@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, special, stats
 
+from ..core.conway_meta import AGREEMENT_METHOD_VERSION
 from ..core.future_setting import (
     LEVELS,
     METHOD,
@@ -310,10 +311,10 @@ def _bridge(manifest, summaries):
             ),
             (
                 "corrected_legacy",
-                "agreement_natural_log_tau2_direct_v1",
+                AGREEMENT_METHOD_VERSION,
                 "Data/conway_studies.csv",
                 rec,
-                f"{len(ledger) if g == 'main' else len(select_units(ledger, g))} legacy effect rows",
+                f"{rec.effect_rows} legacy effect rows",
             ),
         ):
             for quantity, lo, hi, uncertainty in (
@@ -321,7 +322,7 @@ def _bridge(manifest, summaries):
                     "reference_limits",
                     values.loa_l,
                     values.loa_u,
-                    "point estimate, normal reference",
+                    "two-SD reference limits",
                 ),
                 (
                     "endpoint_confidence_envelope",
@@ -334,7 +335,12 @@ def _bridge(manifest, summaries):
                     dict(
                         stratum=g,
                         method=method,
-                        method_version=version,
+                        method_version=(
+                            rec.endpoint_ci_method
+                            if method == "corrected_legacy"
+                            and quantity == "endpoint_confidence_envelope"
+                            else version
+                        ),
                         source_revision=rev,
                         membership=membership,
                         quantity_type=quantity,

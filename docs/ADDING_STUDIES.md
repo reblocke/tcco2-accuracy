@@ -2,7 +2,7 @@
 
 Maintain two semantically equivalent representations of the canonical table:
 - `Data/conway_studies.xlsx`: human-editable review and authoring mirror.
-- `Data/conway_studies.csv`: operational source for canonical artifact promotion and browser staging.
+- `Data/conway_studies.csv`: default input for the public agreement analysis.
 - Template: `Data/conway_studies_template.xlsx`
 
 ## Step-by-step
@@ -42,7 +42,9 @@ The RData/count exporter's permissive options may relax other source checks, but
 missing or blank study identifiers or non-integer observed `n_pairs`/`n_participants` values.
 
 ## PaCO2 priors
-Updating the Conway study table does not change a PaCO2 prior. The Pages example uses precomputed summaries from an invented prior. An investigator can supply a local lookup or binned prior in the browser. Exact counts and normalized weights derived from the
+The Conway study table supplies the agreement estimates. The Pages calculator opens with the
+approved four-setting TriNetX summary lookup and also offers a synthetic example. An investigator
+can supply a local lookup or binned prior in the browser. Exact counts and normalized weights derived from the
 restricted source are both restricted-derived; weight-only bins may reconstruct the exact source
 distribution and are not automatically public-safe.
 
@@ -88,22 +90,15 @@ uv run python scripts/rebuild_artifacts.py --profile public-agreement \
   --seed 202401 --n-boot 1000 --bootstrap-mode cluster_plus_withinstudy
 ```
 
-This profile uses public Conway inputs only and does not regenerate frozen
-PaCO2-dependent manuscript outputs. Review this scratch candidate and its provenance before
-changing the canonical table or promoting anything.
+The public agreement profile requires an explicit `--out` and uses the supplied Conway
+study table. Review the candidate and its provenance alongside the CSV/XLSX parity checks.
 
-## Promote canonical artifacts
+## Reproduce the November release
 
-After CSV/XLSX parity, provenance review, tests, and scientific approval, use the exact locked
-command below:
-
-```bash
-uv run python scripts/rebuild_artifacts.py --profile public-agreement \
-  --input-study-table Data/conway_studies.csv --out artifacts \
-  --seed 202401 --n-boot 1000 --bootstrap-mode cluster_plus_withinstudy
-```
-
-The `artifacts/` destination rejects any different input, seed, draw count, or bootstrap mode.
+The five files in `artifacts/` came from commit `9211aec4b4278fd888e9c9c516b5aacfbe3676fe`.
+To reproduce them, use a separate checkout at that revision and run the command in the
+[artifact manifest](../artifacts/STATUS.md#corrected-provisional-artifacts).
+Use the scratch command above for the current Eq. 4.12 calculation.
 
 ## Run tests
 ```bash
@@ -116,5 +111,5 @@ make stage-web
 make verify
 ```
 
-The browser app uses staged CSV assets, so run `make stage-web` after changing
-canonical study inputs or bootstrap artifacts.
+Browser staging uses the released prediction files in `models/pages/`. A new study-table
+candidate can be reviewed independently of that release.

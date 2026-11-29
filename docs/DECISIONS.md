@@ -1,19 +1,36 @@
 # TcCO2 Accuracy — Decisions
 
-## Public research calculator wording, November 28, 2026
+## Consolidated manuscript reporting, November 28, 2026
 
-The investigator confirmed independent statistical approval of the manuscript methods and historical agreement methods. The live research copy distinguishes the primary prediction for a simultaneous arterial result from modeled referrals for CO₂ classification. External paired validation and measurement of changes in ABG use were outside the project scope. The wording release uses the existing approved lookup and plot data. Earlier review-status entries describe the dates on which they were written.
+Both manuscript formats lead with prediction given an observed TcCO₂ and use the modeled referral tradeoff as the secondary result. Supplementary Table 6 combines the four populations’ rounded-display policies, including the fixed whole-number 40–50 mmHg comparator. Table 7 retains the 24 distinct paired tradeoffs. Table 8 gives the predictive variance components. Table 9 preserves the historical Conway correction and the separate Eq. 4.12 endpoint intervals.
 
-## Open decisions
-- Coauthor approval, authorship, disclosures and submission format remain open.
-- The distinction between 73 reported studies and 76 modeled effect rows, together with
-  any estimator, clustering, or estimand changes, remains outside the TCCO2-003/004
-  correction. The documented downstream implementation contract records the code design;
-  any separate review is outside this repository implementation.
+The continuous 45 mmHg cutoff, continuous 40–50 mmHg rule and their paired changes moved to the private archive. The comparison with CHEST 2025 is coauthor project history. Both manuscripts acknowledge that preliminary presentation. The private audit records these dispositions and links the preceding results. [Current manuscript index and rebuild](MANUSCRIPT_OUTPUTS.md#rebuilding-the-private-coauthor-copies) · [Referral policies](REFERRAL_POLICY.md#accuracy-and-classification-without-an-abg-november-28-2026)
+
+## Prediction and referral reporting, November 28, 2026
+
+Original Research and the standalone Short Report lead with simultaneous PaCO₂ given an observed TcCO₂ in ABG-tested patients selected for possible hypercapnia. Both then show the consequences of the equal 5% display-call policy, including potential classification without an ABG, missed cases and false positives per 100 eligible, patient-weighted testing occasions. The paired incremental comparison holds positive-call tolerance fixed. The main policy table also includes the exploratory equal 15% rule. The two pooled, weighted referral optimizations appear in Supplementary Figure 4. [Policy definitions](REFERRAL_POLICY.md)
+
+The public wording update covers statistical review status, cohort selection, and the distinction between the default first-day population and the offline index-measurement option. The private manuscript figures and the empirical analysis files have their existing access restrictions. [Public wording release](https://github.com/reblocke/tcco2-accuracy/pull/29) · [Cohort wording](https://github.com/reblocke/tcco2-accuracy/pull/30)
+
+## Manuscript scope and statistical review, November 27, 2026
+
+The investigator confirmed that the independent statistician approved the manuscript methods and the legacy agreement methods (TCCO2-007). The current endpoint confidence intervals use Tipton–Shuster Eq. 4.12 for the sampling variance of the method-of-moments estimator on its direct variance scale. Eq. 4.13 is retained in the historical replay. The TCCO2-003/004 coding corrections used the original inputs. Questions about the 73 publications and 76 legacy effect rows, clustering and the target quantity are documented separately. Earlier dated entries describe the status at the time of each decision.
+
+The primary question is the simultaneous PaCO₂ given an exact observed TcCO₂ among patients who underwent ABG testing. Each patient contributes total weight one across eligible results on their first testing day. The post hoc referral analysis uses rounded device displays and hypothetical 1%, 5% and 10% tolerances for each type of wrong call. Referrals are modeled per 100 eligible, patient-weighted testing occasions. Actual ABG use and new arterial punctures were unmeasured.
+
+The investigator approved four manuscript clarifications. The private drafts identify modeled referrals throughout, give the continuous-rule denominator for 95.30% accuracy, distinguish the endpoint confidence bounds from the prediction interval for one new pair, and identify the policies in the main table and supplement. Original Research and its supplement lead coauthor review. The Short Report is a standalone alternative. Coauthors still need to review the drafts, confirm authorship and disclosures, and select the submission format.
+
+No collaborator dataset with contemporaneous arterial and transcutaneous pairs is available for this project. External validation is outside its scope. Individual prediction interval coverage and calibration of the probabilities of PaCO₂ ≥45 and ≥52 mmHg remain unverified. A future study could measure the impact on ABG use and punctures. The approved historical Word copies, restricted-data permissions and release gates retain their existing status. [Manuscript handoff](MANUSCRIPT_OUTPUTS.md#next-steps-for-manuscript-review) · [Artifact status](../artifacts/STATUS.md)
 
 ## Conditional threshold figures, November 25, 2026
 
 For coauthor review, show the two inclusive arterial threshold probabilities conditional on each exact observed TcCO₂. Pointwise credible bands condition on the reading by weighting agreement-parameter draws by its marginal density under the fixed arterial distribution. Primary lines come from the approved full-draw lookup. Classification bars use the same exact readings. The secondary ABG policies retain their 1-mmHg display bins. [Calculation and precision](MANUSCRIPT_OUTPUTS.md#threshold-risk-and-classification-given-an-exact-reading)
+
+## Independent display-call tolerances, November 27, 2026
+
+The investigator authorized the 3×3 cross of 1%, 5% and 10% negative- and positive-call tolerances, with manuscript revisions. Equal tolerances remain reference cases. The primary tradeoff summary is the median and 95% credible interval of ratios calculated within paired posterior draws; the ratio of posterior-mean incremental counts is separately labeled. The selected main-text illustration tightens the All-settings negative tolerance from 10% to 5% at a fixed 5% positive tolerance. Evaluate all three tightening contrasts in both directions without choosing results after inspection. [Definitions and edge cases](REFERRAL_POLICY.md#independent-call-tolerances-november-27-2026)
+
+Use the authenticated November 27 replay cache without changing its integral, fits, priors, draws or certificates. Keep new empirical results and revised manuscript candidates in the private workspace for review. This authorization does not publish a ticket or PR, add calculator controls, or promote new hashes into the public release contract. The existing equal-tolerance reports, canonical agreement artifacts and earlier manuscript repairs remain intact.
 
 ## Workflow and monorepo stabilization
 - The repository remains a monorepo for this wave: Python package, static browser app, source/reference
@@ -64,8 +81,8 @@ For coauthor review, show the two inclusive arterial threshold probabilities con
   TCCO2-002 source recovery is complete through source-linked, checksummed records for the
   author-supplied Tipton-Shuster R supplement and the Conway application archive in
   `Data/PROVENANCE.md`. Its deliberate link-and-checksum-only non-retention disposition is
-  complete. TCCO2-005 has an executable equation-derived reference comparison; TCCO2-007 external
-  review remains pending. TCCO2-006 is intentionally phased: agreement recomputation is complete
+  complete. TCCO2-005 had an executable equation-derived reference comparison. TCCO2-007 was awaiting
+  external review at that point. TCCO2-006 is intentionally phased: agreement recomputation is complete
   and hash-locked, and the new downstream code remains in-memory and aggregate-only. These project
   states stay in `docs/PLAN.md`; `docs/data_release_contract.json` remains limited to enforceable
   release and data boundaries rather than duplicating a project-management register.
@@ -128,9 +145,9 @@ For coauthor review, show the two inclusive arterial threshold probabilities con
   app removes prior result-provenance attributes, hides and resets metrics, and purges the prior
   Plotly chart so a failed custom run cannot appear to retain a valid result.
 - Agreement calculations, canonical browser parameters, and public agreement artifacts carry
-  method revision `agreement_natural_log_tau2_direct_v1` and status `provisional`. Pages may deploy
-  this corrected provisional method, but independent biostatistical review remains a final-release
-  and manuscript-unfreeze gate.
+  method revision `agreement_natural_log_tau2_direct_v1` and status `provisional`. The deployment
+  decision allowed this version on Pages and required independent review before a final release or
+  manuscript unfreeze. The investigator confirmed that review on November 27.
 - Public artifact regeneration uses the explicit `public-agreement` profile and public Conway data
   only. Full PaCO2-dependent regeneration requires an explicit restricted input and a scratch/private
   output directory. In-repository full output is permitted only below `.pytest_tmp/` or `.tmp/`;
@@ -157,7 +174,7 @@ For coauthor review, show the two inclusive arterial threshold probabilities con
   back-transform, following Tipton and Shuster equations 4.4-4.5. The Figshare RData and inherited
   Stata/Python calculation used `log10` with natural-log correction and back-transformation; those
   values are retained only as frozen published/legacy comparators.
-- Analytic LoA uncertainty now treats `2 / sum((v_bias + tau2)^-2)` as direct-scale `Var(tau2)`
+- The November released calculation treated `2 / sum((v_bias + tau2)^-2)` as direct-scale `Var(tau2)`
   and applies the equation 4.16 coefficient `1/(sigma2 + tau2)`. The inherited implementation
   instead paired that direct-scale variance with the log-scale coefficient
   `tau2^2/(sigma2 + tau2)`.
@@ -169,8 +186,8 @@ For coauthor review, show the two inclusive arterial threshold probabilities con
 - 2026-08-04: Production `loa_summary`, `conway_group_summary`, and meta workflow calculations
   zero-truncate a negative method-of-moments τ² estimate before random-effects weights, LoA, and
   equation 4.13. `random_effects_meta(..., truncate_tau2=False)` retains the raw estimate as a
-  diagnostic-only path. Confidence-interval behavior at and near the τ²=0 boundary remains
-  provisional pending independent biostatistical review.
+  diagnostic-only path. At the time, confidence intervals near the τ²=0 boundary awaited
+  independent review. Coverage near the boundary remains uncertain.
 - LoA confidence intervals are undefined for single-study summaries, so CI bounds are returned as NaN when df ≤ 0 in `src/tcco2_accuracy/core/conway_meta.py`.
 - Main-analysis descriptive counts aggregate by `study_base` (strip trailing parentheses) and treat identical-bias multi-row citations as overlapping cohorts (use max counts) in `src/tcco2_accuracy/core/conway_meta.py`.
 - PaCO2 subgroup assignment follows `docs/SPEC.md:20-27`, which includes ED in `ed_inp` by construction; this differs from `Code/2_trinetx_cleaning_do.do:8-13`, where `ed_inp_group` excludes ED (`is_emer==0`) and requires `cc_time==0`.
@@ -247,3 +264,25 @@ The authorized display file contains fixed-grid derivatives of rounded cumulativ
 ## Secondary referral policies in the ABG-tested population
 
 The [November 24 post hoc specification](REFERRAL_POLICY.md) freezes the rounded display, inclusive arterial threshold, risk denominators, numeric qualification, common-draw comparisons and two overflow referrals. Potential efficiency counts patient-weighted occasions on which a usable TcCO₂ would classify arterial CO₂ without a reflex ABG. Clinical utility for another purpose and actual changes in sampling require separate evidence.
+
+The revised November 28 private manuscript figures use every eligible occasion with a usable reading as the accuracy denominator. Changing the referral band therefore compares each policy in the same population. Overall accuracy assumes that each referred ABG correctly resolves arterial status. The main figure uses one panel for All settings and presents 1%, 5% and 10% equal tolerances and the fixed rule as labeled reference policies. [Figure definitions and checks](REFERRAL_POLICY.md#accuracy-and-classification-without-an-abg-november-28-2026)
+
+The extended November 28 figures begin at ABG for all and run through an exploratory equal 15% display-error cap in each population. The 15% cap applies to both positive and negative calls and appears in the figures and private point table. The original cap grid remains the basis of the independent-tolerance comparisons and Table 2. [Figure specification](REFERRAL_POLICY.md#accuracy-and-classification-without-an-abg-november-28-2026)
+
+**Subsequent November 28 decision.** The adopted Original Research Table 2 includes the equal 15% row. This supersedes the Table 2 instruction in the preceding paragraph. The independent comparison grid retains three tolerances per side. [Current table specification](REFERRAL_POLICY.md#accuracy-and-classification-without-an-abg-november-28-2026)
+
+## Streamlined private referral packet, November 28, 2026
+
+Original Research leads with arterial prediction at an exact TcCO₂ reading. Its pooled accuracy curve takes the place of the referral histogram. The supplement combines continuous strategies in one comparison table, presents the display policies once per setting, and reports the paired increments in both directions. It carries the four-setting accuracy figure and two weighted views of the existing All settings bands. The latter apply illustrative FN:FP weights of 3:1 and 1:3 within each draw. These weights leave the referral cutoffs fixed. [Figure specification](REFERRAL_POLICY.md#weighted-comparisons-of-the-same-referral-bands)
+
+The reference-class FNR/FPR optimization, referral histograms, exact-reading classification stack, paired contrast figures, and expanded sensitivity tables move to the private archive. The private packet preserves its immediate predecessors, archived policy reports, exhibit crosswalk, and reproducibility recipe. Original Research and its supplement form the streamlined coauthor candidate. [Private rebuild instructions](MANUSCRIPT_OUTPUTS.md#accuracy-and-classification-without-an-abg)
+
+## Weighted referral bands at matched ABG use, November 28, 2026
+
+The investigator chose shared expected ABG ceilings for the two weighted panels in private Supplementary Figure 4. At each ceiling, choose the inclusive TcCO₂ band that minimizes expected weighted errors under FN:FP weights of 3:1 or 1:3. This post hoc comparison uses the authenticated All settings draws. The equal-tolerance cases supply reference budgets, and the fixed 40–50 mmHg band appears as a benchmark. Use the optimized bands for the new supplement and retain the preceding weighted export as a reproducibility record. [Selection and reporting rules](REFERRAL_POLICY.md#weighted-optimization-at-matched-abg-use)
+
+## November 27, 2026 — Endpoint confidence intervals
+
+Use Tipton–Shuster Equation 4.12 for all new frequentist agreement-limit intervals. Its conditional variance describes the DerSimonian–Laird estimator used in both pools. Equation 4.13 supplied the information approximation in the November reconstruction. Its four historical rows remain reproducible at commit `9211aec4b4278fd888e9c9c516b5aacfbe3676fe`. Stage current outputs for review and preserve the five approved release files.
+
+The chosen within-study target is the geometric variance center for the historical two-SD reference range. The predictive model integrates over the new setting and observation. Zero truncation, estimated precisions, omitted covariances and influential studies limit confidence calibration. Independent reproduction of the arithmetic is complete. At the time of this decision, clinical transport and statistical sign-off were open. See the [later review disposition](#manuscript-scope-and-statistical-review-november-27-2026).

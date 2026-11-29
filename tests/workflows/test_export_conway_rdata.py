@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -35,7 +36,7 @@ def _valid_export_table() -> pd.DataFrame:
 def test_export_conway_rdata_roundtrip(tmp_path: Path) -> None:
     pytest.importorskip("pyreadr")
     root = Path(__file__).resolve().parents[2]
-    rdata_path = root / "Data" / "data.Rdata"
+    rdata_path = Path(os.environ.get("CONWAY_RDATA_PATH", root / "Data" / "data.Rdata"))
     if not rdata_path.exists():
         pytest.skip("Conway data.Rdata not available.")
     script_path = root / "scripts" / "export_conway_rdata.py"

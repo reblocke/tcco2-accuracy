@@ -8,12 +8,12 @@ Purpose:
 This public repository contains research software, validation artifacts, Stata reference code, and a static GitHub Pages app for evaluating transcutaneous CO2 (TcCO2) monitoring against arterial PaCO2. The homepage looks up approved aggregate PaCO2 predictions for an observed TcCO2. The advanced research tool uses Python in the browser for local prior uploads.
 
 Project status:
-Abstract/poster stage. Results have been presented at ATS 2025 and CHEST 2025. The manuscript has not yet been submitted. Original Research and Short Report coauthor drafts, their comparisons, the full-paper supplement and independent review questions are indexed at works-in-progress/README.md.
+Abstract/poster stage. Results have been presented at ATS 2025 and CHEST 2025. The manuscript has not yet been submitted. Original Research and its supplement lead private coauthor review. The Short Report is a standalone alternative. The historical Word packet and archived review questions are indexed at works-in-progress/README.md.
 
 Statistical status:
-- Agreement method revision `agreement_natural_log_tau2_direct_v1` corrects the inherited mixed-log and analytic tau-squared uncertainty equations.
-- Independent statistical review of the manuscript methods is complete. Individual prediction interval coverage and threshold calibration have not been evaluated in an external paired cohort.
-- Legacy downstream outputs under artifacts/ remain frozen. Current manuscript figures and aggregate tables are indexed in works-in-progress/README.md.
+- Current analytic endpoint intervals use `tipton_shuster_dl_eq4_12_v1`. Parameter draws retain `agreement_natural_log_tau2_direct_v1`.
+- Independent statistical review of the manuscript methods and the legacy agreement methods (TCCO2-007) is complete. Individual prediction interval coverage and threshold calibration have not been externally validated.
+- Legacy downstream outputs under artifacts/ remain frozen. Historical approved manuscript figures and aggregate tables are indexed in works-in-progress/README.md.
 - Current validation-ticket states and minimum completion evidence are maintained in docs/PLAN.md.
 
 Citable records:
@@ -27,7 +27,7 @@ Primary commands:
 uv sync --locked
 make verify
 make serve
-uv run python scripts/rebuild_artifacts.py --profile public-agreement --input-study-table Data/conway_studies.csv --out artifacts --seed 202401 --n-boot 1000 --bootstrap-mode cluster_plus_withinstudy
+uv run python scripts/rebuild_artifacts.py --profile public-agreement --input-study-table Data/conway_studies.csv --out .pytest_tmp/endpoint-review --seed 202401 --n-boot 1000 --bootstrap-mode cluster_plus_withinstudy
 ```
 
 In-memory downstream implementation:
@@ -47,7 +47,7 @@ App behavior:
 
 Current tracked public/reference data:
 - Data/conway_studies.csv is the operational canonical promotion and browser-staging source; Data/conway_studies.xlsx is its human-editable review mirror. They must remain semantically equal.
-- Output resolving to artifacts/ accepts only the locked source and settings in artifacts/STATUS.md. Custom study tables or bootstrap settings must use scratch output such as .pytest_tmp/public-agreement-candidate.
+- The five files in artifacts/ belong to the pinned November release. Custom study tables or bootstrap settings must use scratch output such as .pytest_tmp/public-agreement-candidate.
 - The corrected-provisional public agreement artifacts and frozen legacy downstream artifacts are enumerated in artifacts/STATUS.md.
 - docs/data_release_contract.json is the machine-readable current-tree, Pages, and public-history release contract.
 - See data_dictionary.md, data_dictionary.csv, docs/DATA_GOVERNANCE.md, and Data/PROVENANCE.md.
@@ -62,7 +62,7 @@ Restricted or local-only data:
 Governance scope:
 - Public branch and tag history is rewritten and checked against the release contract. Independently retained clones, caches, and historical deployments outside repository-controlled refs may remain.
 - Retained rounded/aggregate downstream files are frozen historical comparators, not corrected, release-approved, or submission-ready outputs.
-- Do not regenerate, promote, or unfreeze PaCO2-dependent outputs until the analysis specification, restricted-data authority, and independent review gates are complete.
+- Do not regenerate, promote, or unfreeze PaCO2-dependent outputs without the locked analysis specification, restricted-data authority, and separate release authorization.
 
 Repository map:
 - src/tcco2_accuracy/core/: pure numerical/statistical code.
@@ -87,5 +87,7 @@ Agent cautions:
 - [Offline future-setting model and commands](docs/FUTURE_SETTING.md): posterior predictive disagreement and fixed empirical-prior inverse inference.
 
 The public calculator displays the approved summary lookup together with separate rounded fixed-grid drawing coordinates from `models/pages/prediction-plots.json`. The private source curves remain on the mini.
+
+Offline independent referral tolerances cross separate negative- and positive-call caps at 1%, 5%, and 10% in all four populations. The private workflow reuses authenticated saved draws, reproduces equal-tolerance references and evaluates paired ABGs per error avoided. New empirical results and revised manuscript candidates are not release-approved. Specification: docs/REFERRAL_POLICY.md; commands: docs/MANUSCRIPT_OUTPUTS.md#independent-referral-tolerance-candidates.
 
 The manuscript exhibits show PaCO2 threshold probabilities and pointwise credible bands given an exact observed TcCO2, and four conditional classification proportions per reading. The whole-number device policies report who receives an ABG per 100 eligible occasions. See https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/README.md.

@@ -12,14 +12,12 @@ Result status: `provisional`
 - n-boot: `1000`
 - bootstrap-mode: `cluster_plus_withinstudy`
 
-`scripts/rebuild_artifacts.py` rejects any other input or setting when the output
-resolves to `artifacts/`. Custom inputs and sensitivity settings must write to a
+Current source reserves `artifacts/` for the pinned release. Custom inputs and sensitivity settings must write to a
 noncanonical scratch destination such as `.pytest_tmp/public-agreement-candidate/`.
 This manifest remains hand-authored because it records scientific status and
 governance decisions in addition to executable settings.
 
-Independent biostatistical review is pending. Only the five artifacts below are
-current for the corrected agreement method. The machine-readable current-tree allowlists and
+The investigator confirmed completion of the independent legacy agreement methods review (TCCO2-007). The release contract continues to pin the original bytes and their recorded provisional status. [Review decision](../docs/DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026) The five files below belong to the pinned November release. The machine-readable current-tree allowlists and
 prohibited schemas are in `docs/data_release_contract.json`.
 
 ## Corrected-provisional artifacts
@@ -32,7 +30,7 @@ prohibited schemas are in `docs/data_release_contract.json`.
 | `manuscript_parameters.csv` | Corrected agreement-parameter review table |
 | `manuscript_parameters.md` | Human-readable corrected agreement-parameter review table |
 
-These files are regenerated with:
+To reproduce all five files, run the following command in a separate checkout at `9211aec4b4278fd888e9c9c516b5aacfbe3676fe`. Current source stages Equation 4.12 to scratch.
 
 ```bash
 uv run python scripts/rebuild_artifacts.py --profile public-agreement --input-study-table Data/conway_studies.csv --out artifacts --seed 202401 --n-boot 1000 --bootstrap-mode cluster_plus_withinstudy
@@ -81,11 +79,8 @@ deployments outside repository-controlled refs are not asserted removed.
 
 ## Promotion gates
 
-- Pages may deploy the corrected browser calculation only with its visible
-  provisional and research-only warning, likelihood-only default, and no staged PaCO2 prior.
+- The legacy likelihood-only workflow uses the pinned provisional parameter asset. The current research calculator uses the separately approved four-setting summary lookup. [Current browser contract](../docs/WEB_APP.md)
 - A final tag, removal of the warning, downstream artifact regeneration/promotion,
-  manuscript unfreeze, and submission-readiness claims require independent
-  biostatistical review, a locked analysis specification, and resolution of restricted-data
-  provenance decisions.
+  manuscript unfreeze, and submission-readiness claims require the applicable locked specification, restricted-data provenance decisions and separate authorization.
 
 TCCO2-008 candidate fit receipts and the interpretation bridge are generated under ignored scratch storage using the [offline workflow](../docs/FUTURE_SETTING.md). The existing promotion contract applies to the five agreement files above.

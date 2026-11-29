@@ -15,7 +15,7 @@
 - Statistical-method authority for the corrected agreement equations: Tipton E, Shuster J.
   *A framework for the meta-analysis of Bland-Altman studies based on a limits of agreement
   approach.* Statistics in Medicine. 2017;36(23):3621-3635. doi:10.1002/sim.7352;
-  PMCID: PMC5585060. Equations 4.4-4.5, 4.13, and 4.16 establish the natural-log
+  PMCID: PMC5585060. Equations 4.4–4.5, 4.12, and 4.16 establish the natural-log
   within-study variance transform and the direct-scale between-study variance contribution.
 - Author-supplied Tipton-Shuster R supplement retrieved 2026-08-07 from the
   [PMC article record](https://pmc.ncbi.nlm.nih.gov/articles/PMC5585060/) as

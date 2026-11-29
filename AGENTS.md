@@ -29,7 +29,7 @@
 - Visual QA screenshots: `make visual-qa`
 - Full local gate: `make verify`
 - Serve static app: `make serve`
-- Rebuild public agreement artifacts: `uv run python scripts/rebuild_artifacts.py --profile public-agreement --input-study-table Data/conway_studies.csv --out artifacts --seed 202401 --n-boot 1000 --bootstrap-mode cluster_plus_withinstudy`
+- Stage public-data agreement estimates for review: `uv run python scripts/rebuild_artifacts.py --profile public-agreement --input-study-table Data/conway_studies.csv --out .pytest_tmp/endpoint-review --seed 202401 --n-boot 1000 --bootstrap-mode cluster_plus_withinstudy`
 - Rebuild full restricted outputs to scratch: `uv run python scripts/rebuild_artifacts.py --profile full --paco2-path PATH --out .pytest_tmp/full-artifacts`
 - Build a restricted-derived prior only to an approved private destination:
   `uv run python scripts/build_paco2_prior_bins.py --input PATH --output /approved/private/path/paco2_prior_bins.csv`

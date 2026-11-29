@@ -21,9 +21,9 @@
 | Ticket | Current state | Minimum completion evidence |
 | --- | --- | --- |
 | TCCO2-002 | Complete: link-and-checksum-only archival disposition | `Data/PROVENANCE.md` records the authoritative URLs, retrieval date, 2,521-byte size, SHA-256, and non-redistribution rationale for the Tipton-Shuster supplement. No repository or private copy is retained because no explicit redistribution license was identified. |
-| TCCO2-005 | Implemented in code | A standalone equation-derived test oracle does not import production numerical functions and agrees with the production implementation on hand calculations, canonical subgroups, scale conversions, Eq. 4.13, and the zero-heterogeneity boundary within declared tolerances. |
+| TCCO2-005 | Implemented in code | A standalone equation-derived test oracle does not import production numerical functions and agrees with the production implementation on hand calculations, canonical subgroups, scale conversions, the Eq. 4.12 moments variance, and the zero-heterogeneity boundary within declared tolerances. |
 | TCCO2-006 | Downstream specification and code implementation complete | The five corrected-provisional agreement artifacts remain hash-locked. The in-memory workflow implements setting-specific/pool index selection, publication clustering, ordinary patient-cluster resampling, draw-aligned uncertainty, one-at-a-time sensitivities, explicit aggregate schemas, reproducibility metadata, and a fail-closed MCSE gate. Synthetic tests and the 10,000-draw scale check access no restricted data and change no frozen artifacts. |
-| TCCO2-007 | Outside repository code scope | Any human methods review, publication decision, or release authorization is handled separately and is not a code-completion criterion. |
+| TCCO2-007 | Independent review complete | The investigator confirmed independent statistical approval of the legacy agreement methods. Manuscript methods approval was confirmed separately. Publication and downstream release require separate authorization. [Decision](DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026) |
 
 The original audit's broad TCCO2-006 wording is implemented in phases so that completion of the
 public agreement correction cannot silently authorize restricted downstream regeneration. The

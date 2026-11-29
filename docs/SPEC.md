@@ -148,24 +148,28 @@ retention, publication, and external review decisions are outside this code cont
   observed counts, including with `--no-strict` or `--allow-missing-counts`.
 
 ## Agreement variance and limits of agreement
-- Agreement calculations use method revision `agreement_natural_log_tau2_direct_v1` and remain
-  provisional pending independent biostatistical review.
-- For adjusted within-study variance `S2*`, the study-level input is
-  `log(S2*) + 1/(n_participants - 1)` on the natural-log scale, with sampling variance
-  `2/(n_participants - 1)`. The pooled within-study variance is back-transformed with `exp()`.
-- Let `sigma2` be the pooled within-study variance and `tau2` the between-study variance.
-  Marginal LoA use `delta +/- 2 * sqrt(sigma2 + tau2)`.
-- Analytic LoA uncertainty uses direct-scale `var_tau2 = 2 / sum((v_bias + tau2)^-2)`.
-  Its delta-method contribution is `var_tau2 / (sigma2 + tau2)`; no quantity named
-  `var_log_tau2` is used for that direct-scale variance.
+- The parameter draws carry `agreement_natural_log_tau2_direct_v1`. Current analytic endpoint
+  intervals carry their own method identifier, `tipton_shuster_dl_eq4_12_v1`.
+- The study input is `ln(S2*) + 1/(n_participants - 1)` with sampling variance
+  `2/(n_participants - 1)`. The reference limits are the pooled bias plus or minus twice
+  the square root of `sigma2 + tau2`. Here `sigma2` is the exponentiated pooled log
+  within-study variance. The arithmetic mean variance enters the marginal population variance.
+- For fixed bias sampling variances v, let w = 1/v, P = diag(w) − wwᵀ/sum(w), and
+  S = diag(v + tau2). Equation 4.12 gives Var(estimated tau2) = 2 tr(PSPS)/tr(P)²
+  for the untruncated moments estimator under independent normal study estimates.
+  Plug in fitted tau2. Its direct-scale uncertainty (mmHg⁴) contributes
+  `Var(estimated tau2)/(sigma2 + tau2)` in mmHg² to each endpoint variance.
+- Use the two separate robust variances (Eq. 5.6) and the diagonal delta method
+  (Eq. 4.16), omitting cross-covariances. Multiply the endpoint SE by the 97.5th
+  percentile of t with k−1 degrees of freedom, where k counts fitted effect rows.
+  The outer bounds join the outward ends of the two pointwise intervals.
 - The coefficient for pooled log-within-study-variance uncertainty is
   `sigma2^2 / (sigma2 + tau2)`.
 - Production LoA and subgroup summaries truncate a negative method-of-moments `tau2`
-  estimate to 0 before calculating random-effects weights, LoA, or equation 4.13.
+  estimate to 0 before calculating random-effects weights, LoA, or equation 4.12.
   `random_effects_meta(..., truncate_tau2=False)` remains available only as a low-level
   raw diagnostic path.
-- Confidence-interval behavior at and near the `tau2 = 0` boundary remains provisional
-  pending independent biostatistical review.
+- At or near `tau2 = 0`, truncation changes the sampling law. Coverage of the approximate endpoint confidence intervals remains uncertain.
 - The Conway Table 1 values remain a frozen published/legacy comparator rather than a
   correctness target for the corrected method.
 
@@ -235,7 +239,7 @@ retention, publication, and external review decisions are outside this code cont
   `HUMAN REVIEW REQUIRED`.
 - Retained PaCO2-dependent aggregates remain frozen historical comparators and are not
   release-approved. No downstream regeneration, promotion, or unfreezing occurs without the locked
-  analysis specification and independent review.
+  analysis specification, restricted-data authority and separate release authorization. The independent methods review (TCCO2-007) is complete.
 - Public branch and tag history is rewritten and continuously checked against
   `docs/data_release_contract.json`. Independently retained clones, caches, and historical
   deployments outside repository-controlled refs may still contain removed material.

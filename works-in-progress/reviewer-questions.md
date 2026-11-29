@@ -1,4 +1,6 @@
-# Questions for independent biostatistical review
+# Archived questions for independent biostatistical review
+
+The investigator confirmed completion of the manuscript methods review and the legacy agreement review (TCCO2-007) on November 27, 2026. The original questions below document the historical Word packet. The published-equation derivation and same-75-row replay were independently reproduced. Current endpoint confidence intervals use Eq. 4.12. The Eq. 4.13 calculation below records the earlier replay. No independent paired validation or study of actual ABG use was planned for this project. [Review disposition](../docs/DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026)
 
 Please start with three decisions. Does equal patient weight on the first eligible testing day describe the intended reference population, and does the agreement model transport across arterial levels within each setting? Can you independently reproduce the separate endpoint confidence bounds on the same 75 archive rows? For the displayed-reading rules, do the wrong-call probabilities and residual errors use the right denominators for comparing referral burden?
 

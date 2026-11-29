@@ -14,8 +14,8 @@
   them with `uv run python -m playwright show-trace PATH_TO_TRACE`; rerunning replaces the artifacts.
 
 ## Corrected agreement method
-- Method revision: `agreement_natural_log_tau2_direct_v1`; result status: `provisional`.
-- Statistical authority: Tipton and Shuster equations 4.4-4.5, 4.13, and 4.16
+- The parameter revision is `agreement_natural_log_tau2_direct_v1` and the current endpoint CI method is `tipton_shuster_dl_eq4_12_v1`. Both are provisional.
+- Statistical authority: Tipton and Shuster equations 4.4–4.5, 4.12, 4.16 and 5.6
   (PMCID `PMC5585060`). The linked Conway Figshare source and Table 1 are preserved as
   published/legacy comparators, not correctness targets for the corrected equations.
 - TCCO2-002 source recovery and checksum documentation are complete: `Data/PROVENANCE.md` records
@@ -28,14 +28,13 @@
   uncertainty, a negative raw DL estimate with a zero-truncated production-summary boundary, a
   single-study boundary, and unit-rescaling equivariance. Production numerical functions are not
   imported into the oracle. Closed-form production/reference comparisons use `rtol=0` and
-  `atol=1e-12`; across the four canonical subgroups, the observed maximum absolute difference is
-  `1.78e-15`. External statistical review of this comparison remains TCCO2-007.
-- Point estimates and LoA are required to remain finite at the τ²=0 boundary. The corresponding
-  confidence-interval behavior remains provisional pending independent biostatistical review.
+  `atol=1e-12`; all four legacy groups are compared to a quadratic-form oracle. The investigator confirmed independent review of these legacy agreement methods under TCCO2-007.
+- Point estimates and LoA are required to remain finite at the τ²=0 boundary. The variance approximation uses an untruncated moments estimator. Coverage near a zero-truncated estimate remains uncertain.
 - The published fixture remains numerically immutable; the retained LoA comparison and workflow
   comparator checks use it separately from corrected-method values.
-- Independent biostatistical sign-off is pending. It blocks final release and downstream manuscript
-  promotion, but not a visibly provisional Pages deployment.
+- Independent statistical review of the manuscript and legacy agreement methods is complete. Final release and downstream promotion require separate authorization. [Review decision](DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026)
+
+The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint SE 0.751262 mmHg and margin 1.496922 mmHg. Nominal CIs are −11.58 to −8.59 and +8.42 to +11.41 mmHg. The 76-row union has outer bounds −11.61 and +11.39 mmHg. The release parity test executes the pinned November source in isolation with the original seed. Set `CONWAY_RDATA_PATH` to run the external archive export test from private storage.
 
 ## Scientific input validation
 - Conway table validation fails closed for an empty table, an empty selected subgroup, blank or
@@ -185,8 +184,7 @@
 - Scientific claim: browser-facing outputs are a serialization of the authoritative Python model, not
   a separate JavaScript implementation.
 - Version gate: canonical parameter assets must contain exactly one current method revision and
-  provisional status; missing, stale, or mixed metadata fail closed. The UI must keep the corrected
-  method, independent-review-pending, frozen-manuscript, and research-only notice visible.
+  provisional status; missing, stale, or mixed metadata fail closed. The calculator identifies the method and research use. Both Pages views disclose completed statistical review and the lack of external tests of individual prediction interval coverage and threshold calibration.
 - Routing gate: grouped parameter inputs must contain the requested mapped group. Missing groups
   fail closed in Python and Pages, clear any prior browser result, and expose no pooled fallback.
   Successful outputs record `requested_group` and `parameter_group_used`; uploaded subgroup-specific
@@ -202,15 +200,13 @@
 - `docs/restricted_data_provenance.template.json` retains `HUMAN REVIEW REQUIRED` for unresolved
   ownership, IRB/protocol, waiver, DUA/authorization, extract, source-system, observation-unit,
   repeated-patient, permissions, and retention fields.
-- `artifacts/STATUS.md` is the current/frozen manifest. Only five public Conway-derived outputs are
-  promoted by `--profile public-agreement`; restricted PaCO2 loaders must be unreachable in that
-  profile.
-- Promotion to repository `artifacts/` requires the canonical CSV, seed 202401, 1,000 draws per
-  subgroup, and `cluster_plus_withinstudy`. Contract tests reject each noncanonical option before
-  workflow execution, preserve existing deployed bytes on failure, enforce CSV/XLSX semantic
-  parity, and verify that browser staging copies the canonical parameter artifact unchanged. A
-  fault-injection regression also fails sequential promotion after multiple replacements and checks
-  exact restoration of every preexisting artifact plus removal of newly introduced files.
+- The public agreement profile writes five Conway-derived outputs to an explicit scratch
+  destination. Tests check that this profile cannot load restricted PaCO₂ data and rejects the
+  repository `artifacts/` destination, including filesystem aliases, before starting a rebuild.
+- The release replay uses the [pinned checkout and settings](../artifacts/STATUS.md#corrected-provisional-artifacts).
+  Tests compare its five outputs with the release files and check CSV/XLSX parity. Browser
+  staging checks the approved prediction assets separately. A regression test interrupts a
+  candidate write and checks that the destination returns to its previous state.
 - `--profile full` requires an explicit restricted source and a scratch/private output directory.
   It remains a legacy comparison workflow. The separate in-memory TCCO2-006 workflow implements
   the specified setting-specific/pool index rules, publication-cluster bootstrap, ordinary patient-
@@ -226,8 +222,7 @@
 - Public branch and tag history is rewritten and checked against the release contract. Independently
   retained clones, caches, and historical deployments outside repository-controlled refs may remain.
 - Final tag, removal of provisional copy, manuscript unfreeze, submission-readiness claims, and
-  final downstream promotion require TCCO2-007 independent biostatistical review, the locked
-  analysis specification, and completed restricted-data authority and provenance review.
+  final downstream promotion require separate authorization, the locked analysis specification and completed restricted-data authority and provenance review. The independent methods review (TCCO2-007) is complete.
 
 ### TCCO2-008
 
@@ -239,13 +234,13 @@ After the [Simon adjudication](../models/future_setting/README.md#original-repor
 
 The first four-chain attempt passed with 4,000 retained draws per chain. The largest rank-normalized R-hat was 1.00074, the smallest bulk ESS was 20,904 and the smallest tail ESS was 11,366. Nine nonfinite proposals were rejected before retained sampling. There were zero post-warmup divergences or maximum-treedepth hits. The maximum Monte Carlo SE was 0.02334 mmHg across the reported continuous endpoints and 0.000197 for threshold probability (rounded up). All 15 synthetic-prior conditional quantiles resolved to a support point. Quadrature orders 32 and 64 agreed to within 0.000001 mmHg for predictive endpoints and 0.000001 for threshold probabilities. The candidate tables and diagnostics are under `.pytest_tmp/future-setting/public-main-simon-2003/`.
 
-In `recovery-adjudicated-v2`, the largest absolute predictive endpoint error against the generating model was 0.418 mmHg. The fitted interval contained 95.26% of the independently integrated generating distribution. All 15 conditional quantiles matched their true support points. The largest absolute threshold-probability error was 0.0269. The fixed-seed rerun `recovery-main-simon-2003` reproduced both the scientific-check and recovery receipts byte for byte. These are results of one prespecified simulation. Private application, independent biostatistical review and release remain pending.
+In `recovery-adjudicated-v2`, the largest absolute predictive endpoint error against the generating model was 0.418 mmHg. The fitted interval contained 95.26% of the independently integrated generating distribution. All 15 conditional quantiles matched their true support points. The largest absolute threshold-probability error was 0.0269. The fixed-seed rerun `recovery-main-simon-2003` reproduced both the scientific-check and recovery receipts byte for byte. These are results of one prespecified simulation. For the subsequent private application and approved Pages lookup, see the [release record](../models/pages/conditional-release.json). The investigator has since confirmed independent statistical approval.
 
 ### Future-setting Pages preview
 
 The comparison uses the two completed candidate runs above. Browser parity covers all 20 synthetic-prior cases across four source strata. The overall case at TcCO₂ of 45 mmHg gives a PaCO₂ median of 49, a central 95% interval from 41 to 57 mmHg, and P(PaCO₂ ≥45) of 0.6316. Additional native comparisons on five off-grid offsets per stratum, including ±47.875 mmHg, found maximum absolute log-density error below 0.000001 and CDF error below 0.000001. Quantiles obtained by inverting the compact CDF differed from the uncompressed predictive endpoints by less than 0.000007 mmHg. All four evaluators withheld a deliberately unresolved median. The stored grid bounds apply to arterial minus transcutaneous CO₂.
 
-Use `make verify` for the browser and scientific regression cases. Use `make visual-qa` for desktop and mobile-emulated Chromium renders and a cold-start measurement on the largest compressed kernel. Public release and independent biostatistical review are pending.
+Use `make verify` for the browser and scientific regression cases. Use `make visual-qa` for desktop and mobile-emulated Chromium renders and a cold-start measurement on the largest compressed kernel. The approved four-setting public lookup is documented in the [release record](../models/pages/conditional-release.json). These engineering checks do not measure individual coverage or clinical threshold calibration.
 
 The dense-prior previews for the opening view and the 47 mmHg synthetic example are written by `make visual-qa` under `.pytest_tmp/e2e/prediction-interval-preview/`. Browser checks cover equality, independently withheld tails, local version-1 summaries, prediction-band endpoints, threshold-invariant interpretations, setting-specific wording, and full-range inspection.
 

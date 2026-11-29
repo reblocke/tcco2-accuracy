@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from tcco2_accuracy.core.conway_meta import ENDPOINT_CI_METHOD
 from tcco2_accuracy.pages_prediction import GROUPS
 from tcco2_accuracy.workflows.conditional_lookup import validate_lookup
 
@@ -154,6 +155,7 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
         ("hierarchical", "posterior_predictive_disagreement"): "Predictive interval",
     }
     rows = []
+    endpoint_versions = set()
     for group, label in groups.items():
         fit = summary[group]
         if (
@@ -170,6 +172,11 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
             or any(row["unit"] != "mmHg" for row in pairs.values())
         ):
             raise ValueError(f"Invalid interval evidence for {group}")
+        endpoint_versions.add(
+            pairs[("corrected_legacy", "endpoint_confidence_envelope")].get(
+                "method_version", "agreement_natural_log_tau2_direct_v1"
+            )
+        )
         cells = []
         for key, heading in columns.items():
             pair = pairs[key]
@@ -177,6 +184,16 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
             cells.append(f'<td data-label="{heading}">{interval}</td>')
         rows.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
     page = (repo_root / "web/research.html").read_text()
+    if len(endpoint_versions) != 1:
+        raise ValueError("Agreement comparison mixes endpoint CI methods")
+    method = endpoint_versions.pop()
+    label = {
+        ENDPOINT_CI_METHOD: "Corrected legacy (Eq. 4.12)",
+        "agreement_natural_log_tau2_direct_v1": "Corrected legacy",
+    }.get(method)
+    if label is None:
+        raise ValueError(f"Unknown endpoint CI method: {method}")
+    page = re.sub(r">Corrected legacy(?: \(Eq\. 4\.12\))?</th>", f">{label}</th>", page)
     page = re.sub(
         r"<tbody>.*?</tbody>", "<tbody>\n" + "\n".join(rows) + "\n</tbody>", page, flags=re.S
     )

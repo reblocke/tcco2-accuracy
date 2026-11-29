@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import os
+import subprocess
+import sys
+import tarfile
 from pathlib import Path
 
 import numpy as np
@@ -57,11 +61,16 @@ def _assert_numeric_csv_close(actual: Path, expected: Path) -> None:
     _assert_numeric_frames_close(pd.read_csv(actual), pd.read_csv(expected))
 
 
-def test_profile_is_required() -> None:
+@pytest.mark.parametrize(
+    ("argv", "missing"),
+    [(["--out", ".tmp/candidate"], "--profile"), (["--profile", "public-agreement"], "--out")],
+)
+def test_profile_and_output_are_required(argv, missing, capsys) -> None:
     script = _load_script()
 
     with pytest.raises(SystemExit):
-        script.parse_args([])
+        script.parse_args(argv)
+    assert f"required: {missing}" in capsys.readouterr().err
 
 
 def test_public_agreement_is_allowlisted_deterministic_and_never_loads_paco2(
@@ -112,7 +121,37 @@ def test_public_agreement_is_allowlisted_deterministic_and_never_loads_paco2(
 def test_canonical_public_agreement_artifacts_match_same_seed_rebuild(tmp_path: Path) -> None:
     script = _load_script()
     rebuilt = tmp_path / "rebuilt"
-    script.main(_public_args(rebuilt, seed=202401, n_boot=1000))
+    # The five approved files belong to the November release. Run its actual source.
+    release = "9211aec4b4278fd888e9c9c516b5aacfbe3676fe"
+    frozen = tmp_path / "release"
+    frozen.mkdir()
+    archive = tmp_path / "release.tar"
+    subprocess.run(
+        [
+            "git",
+            "archive",
+            "-o",
+            str(archive),
+            release,
+            "src",
+            "scripts",
+            "Data/conway_studies.csv",
+            "tests/fixtures/conway_table1.csv",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    with tarfile.open(archive) as tar:
+        tar.extractall(frozen, filter="data")
+    args = _public_args(
+        rebuilt, seed=202401, n_boot=1000, input_study_table=frozen / "Data/conway_studies.csv"
+    )
+    subprocess.run(
+        [sys.executable, "scripts/rebuild_artifacts.py", *args],
+        cwd=frozen,
+        env={**os.environ, "PYTHONPATH": str(frozen / "src")},
+        check=True,
+    )
 
     numeric_csvs = {"bootstrap_params.csv", "manuscript_parameters.csv"}
     for filename in script.PUBLIC_AGREEMENT_ARTIFACTS:
@@ -126,7 +165,7 @@ def test_canonical_public_agreement_artifacts_match_same_seed_rebuild(tmp_path: 
             )
 
 
-def test_canonical_public_promotion_accepts_exact_contract_and_resolved_aliases(
+def test_candidate_cannot_overwrite_pinned_release_through_alias(
     tmp_path: Path,
 ) -> None:
     script = _load_script()
@@ -144,11 +183,10 @@ def test_canonical_public_promotion_accepts_exact_contract_and_resolved_aliases(
         )
     )
 
-    script._validate_canonical_public_promotion(
-        args,
-        conway_path=input_link,
-        out_dir=output_link,
-    )
+    with pytest.raises(script.ArtifactProfileError, match="pinned release"):
+        script._validate_canonical_public_promotion(
+            args, conway_path=input_link, out_dir=output_link
+        )
 
 
 def test_status_manifest_matches_canonical_promotion_contract() -> None:
