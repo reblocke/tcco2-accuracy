@@ -17,7 +17,7 @@ noncanonical scratch destination such as `.pytest_tmp/public-agreement-candidate
 This manifest remains hand-authored because it records scientific status and
 governance decisions in addition to executable settings.
 
-The investigator confirmed completion of the independent legacy agreement methods review (TCCO2-007). The release contract continues to pin the original bytes and their recorded provisional status. [Review decision](../docs/DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026) The five files below belong to the pinned November release. The machine-readable current-tree allowlists and
+The five files below belong to the pinned November release. The release contract records their hashes and provisional status. The machine-readable current-tree allowlists and
 prohibited schemas are in `docs/data_release_contract.json`.
 
 ## Corrected-provisional artifacts

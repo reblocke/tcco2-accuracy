@@ -10,9 +10,8 @@
 
 ## In-memory downstream implementation contract
 
-The choices below define the in-memory PaCO2-dependent TCCO2-006 workflow. They are a code
-contract, not a claim of source-data approval, publication authorization, promotion, manuscript
-status, or external review. Those decisions are outside this repository implementation.
+The choices below define the in-memory PaCO2-dependent TCCO2-006 workflow. Source-data use,
+publication, promotion, and manuscript status require separate decisions.
 
 ### Target population and patient-level sampling
 
@@ -120,7 +119,7 @@ private source provenance.
 
 The in-memory workflow implements this specification with synthetic validation evidence and does not
 load data from a path, write results, or alter frozen artifacts. Source-data handling, output
-retention, publication, and external review decisions are outside this code contract.
+retention, and publication are outside this code contract.
 
 ## Input validation contract
 - Conway study tables and requested subgroup analyses must be non-empty. Study identifiers are
@@ -239,7 +238,7 @@ retention, publication, and external review decisions are outside this code cont
   `HUMAN REVIEW REQUIRED`.
 - Retained PaCO2-dependent aggregates remain frozen historical comparators and are not
   release-approved. No downstream regeneration, promotion, or unfreezing occurs without the locked
-  analysis specification, restricted-data authority and separate release authorization. The independent methods review (TCCO2-007) is complete.
+  analysis specification, restricted-data authority and separate release authorization.
 - Public branch and tag history is rewritten and continuously checked against
   `docs/data_release_contract.json`. Independently retained clones, caches, and historical
   deployments outside repository-controlled refs may still contain removed material.

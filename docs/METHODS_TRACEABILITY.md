@@ -24,8 +24,8 @@ frozen PaCO2-dependent outputs.
 
 Only the artifacts labeled `corrected-provisional` in `artifacts/STATUS.md` are current for
 the corrected agreement method. PaCO2-dependent manuscript, simulation, inference, and
-classification artifacts remain frozen at the legacy method until the downstream regeneration,
-governance, and independent-review gates are complete.
+classification artifacts remain frozen at the legacy method until downstream regeneration and release
+are authorized.
 
 `docs/data_release_contract.json` is the machine-readable current-tree, Pages, and public-history
 authority. Normalized restricted-derived weights are governed like exact counts because they may

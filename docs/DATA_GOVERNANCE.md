@@ -71,7 +71,7 @@ uv run python scripts/rebuild_artifacts.py --profile full \
 ```
 
   Neither command is a release or promotion path. Do not regenerate, promote, or unfreeze frozen
-  PaCO2-dependent results without the locked analysis specification, restricted-data authority and separate release authorization. The investigator confirmed completion of the legacy methods review (TCCO2-007).
+  PaCO2-dependent results without the locked analysis specification, restricted-data authority and separate release authorization.
 
 ## Public-reference history remediation and retained outputs
 

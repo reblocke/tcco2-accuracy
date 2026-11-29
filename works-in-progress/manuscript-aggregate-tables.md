@@ -1,6 +1,6 @@
 # How arterial record selection and agreement assumptions affect PaCO₂ predictions
 
-The custodian approved these aggregate tables on November 24, 2026, for the manuscript’s [draft PR #24](https://github.com/reblocke/tcco2-accuracy/pull/24). The approved source file has SHA-256 `9eda8d45034040a81f757854e55701008057a35f299b4428911d53e7ac67d4f3`. Independent statistical review is pending.
+The custodian approved these aggregate tables on November 24, 2026, for the manuscript’s [draft PR #24](https://github.com/reblocke/tcco2-accuracy/pull/24). The approved source file has SHA-256 `9eda8d45034040a81f757854e55701008057a35f299b4428911d53e7ac67d4f3`.
 
 The prediction tables give the median and central 95% prediction interval (PI) for simultaneous arterial CO₂ (PaCO₂) given observed transcutaneous CO₂ (TcCO₂). Pressures are in mmHg. Disagreement is PaCO₂ − TcCO₂. Both threshold probabilities include equality. When an individual prediction displays a range for a probability, its numerical precision permits either whole percentage. Differences in probabilities are expressed in percentage points (pp). The strategy tables give modeled errors per 100 eligible patient-weighted testing occasions and 95% credible intervals (CrI).
 

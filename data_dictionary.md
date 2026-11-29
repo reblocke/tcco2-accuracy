@@ -163,7 +163,7 @@ permission, and retention items remain `HUMAN REVIEW REQUIRED`.
   or internal draft files as machine-readable surfaces.
 - The static app is research software only and is not intended for clinical
   decision-making.
-- Independent statistical review is complete. Clinical coverage and threshold calibration remain unverified. Frozen downstream artifacts retain their original method and release status.
+- Clinical coverage and threshold calibration remain unverified. Frozen downstream artifacts retain their original method and release status.
 - Public branch and tag history is rewritten and checked against the release contract. Independently
   retained clones, caches, and historical Pages deployments outside repository-controlled refs may
   retain earlier material.

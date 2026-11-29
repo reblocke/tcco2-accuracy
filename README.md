@@ -15,7 +15,7 @@ The reference population comprises patients who undergo arterial blood gas testi
 - [Compare results across readings and settings](https://reblocke.github.io/tcco2-accuracy/research.html#results-across-settings)
 - [Read the methods](docs/WEB_APP.md) and [review the public data release](models/pages/conditional-release.json)
 
-The calculator is for research use. Independent statistical review is complete. Individual prediction interval coverage and calibration of the probabilities of PaCO₂ ≥45 and ≥52 mmHg have not been tested in an independent cohort. Preliminary results were presented at ATS and CHEST in 2025. [Review decision and project scope](docs/DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026)
+The calculator is for research use. Individual prediction interval coverage and calibration of the probabilities of PaCO₂ ≥45 and ≥52 mmHg have not been tested in an independent cohort. Preliminary results were presented at ATS and CHEST in 2025. [Project scope](docs/DECISIONS.md#manuscript-scope-and-endpoint-inference-november-27-2026)
 
 The current predictions use the [joint Bayesian agreement model](docs/FUTURE_SETTING.md)
 and a fixed empirical arterial CO₂ distribution. The approved
@@ -32,14 +32,14 @@ The offline [independent referral-tolerance evaluation](docs/REFERRAL_POLICY.md#
 
 The four-setting figures show how likely simultaneous PaCO₂ is to reach 45 or 52 mmHg after **an observed TcCO₂ reading**. At each reading, the classification bars show what a paired ABG would reveal if TcCO₂ ≥45 mmHg were called positive. The policy figures show modeled ABG referrals per 100 eligible, patient-weighted testing occasions. Actual ABG use and arterial punctures were unmeasured. [Threshold probabilities](works-in-progress/classification-figure.png) · [Classification at each reading](works-in-progress/classification-by-reading.png) · [ABG policies](works-in-progress/referral-tables.md)
 
-Original Research and its supplement are the current private coauthor packet. The Short Report is a standalone alternative. The repository preserves the earlier approved Word copies and statistical review questions. [Works in progress](works-in-progress/README.md) · [Next steps for manuscript review](docs/MANUSCRIPT_OUTPUTS.md#next-steps-for-manuscript-review)
+Original Research and its supplement are the current private coauthor packet. The Short Report is a standalone alternative. The repository preserves the earlier approved Word copies and methods checks. [Works in progress](works-in-progress/README.md) · [Next steps for manuscript review](docs/MANUSCRIPT_OUTPUTS.md#next-steps-for-manuscript-review)
 
 ## Choose a Route
 
 | Goal | Source/access class | Current evidence and start |
 | --- | --- | --- |
 | Explore the browser | Public staged copies; client-side input | [Static app](https://reblocke.github.io/tcco2-accuracy/) or [local serve](#quick-start); approved TriNetX summaries and grouped curves for research use |
-| Develop or test locally | Repository code and public fixtures | [Locked setup](#quick-start) and [checks](#quality-checks); engineering checks do not grant statistical review |
+| Develop or test locally | Repository code and public fixtures | [Locked setup](#quick-start) and [checks](#quality-checks) |
 | Understand or rebuild agreement artifacts | Public Conway table and five promoted outputs | [Artifact status](artifacts/STATUS.md) and [rebuild boundaries](#rebuild-outputs); corrected-provisional only |
 | Try the downstream API | In-memory synthetic inputs | [Synthetic example](#in-memory-downstream-implementation) and [contract](docs/SPEC.md); example is noncompliant |
 | Find private contract/review requirements | Restricted source, approved scratch output and human decisions | [Data governance](docs/DATA_GOVERNANCE.md), [release contract](docs/data_release_contract.json) and [artifact status](artifacts/STATUS.md); legacy results remain frozen |

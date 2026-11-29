@@ -20,4 +20,4 @@ The canonical bootstrap asset keeps default likelihood-only inference portable. 
 not ship or fetch a restricted-derived PaCO2 prior. Prior-weighted inference is available only
 after the user uploads a binned prior, which remains client-side.
 
-The release retains the original provisional parameter bytes. Independent statistical review is complete. Retained legacy PaCO2-dependent manuscript outputs remain frozen. Coverage and threshold calibration for individual patients have not been externally validated.
+The release retains the original provisional parameter bytes. Retained legacy PaCO2-dependent manuscript outputs remain frozen. Coverage and threshold calibration for individual patients have not been externally validated.
