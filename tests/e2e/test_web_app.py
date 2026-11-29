@@ -30,13 +30,12 @@ def web_server(tmp_path_factory):
 def test_comparison_without_javascript(browser, web_server):
     ctx = browser.new_context(java_script_enabled=False)
     page = ctx.new_page()
+    notice = (
+        "Research use only. Individual prediction interval coverage and threshold calibration "
+        "have not been tested in an independent cohort with paired measurements."
+    )
     page.goto(web_server + "research.html")
-    expect(
-        page.get_by_text(
-            "An independent statistician approved the manuscript methods.", exact=False
-        )
-    ).to_be_visible()
-    expect(page.get_by_text("coverage and threshold calibration", exact=False)).to_be_visible()
+    expect(page.get_by_text(notice, exact=True)).to_be_visible()
     expect(page.get_by_text("Actual changes in ABG use", exact=False)).to_be_visible()
     expect(page.locator("#results-across-settings img")).to_have_attribute(
         "src", re.compile(r"/works-in-progress/paired-prediction\.png$")
@@ -53,12 +52,7 @@ def test_comparison_without_javascript(browser, web_server):
             expect(rows.nth(i).locator("td").nth(j)).to_have_text(label)
     page.goto(web_server)
     page.get_by_text("Population, assumptions and methods", exact=True).click()
-    expect(
-        page.get_by_text(
-            "An independent statistician approved the manuscript methods.", exact=False
-        )
-    ).to_be_visible()
-    expect(page.get_by_text("coverage and threshold calibration", exact=False)).to_be_visible()
+    expect(page.get_by_text(notice, exact=True)).to_be_visible()
     ctx.close()
 
 

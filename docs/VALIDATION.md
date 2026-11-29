@@ -28,11 +28,11 @@
   uncertainty, a negative raw DL estimate with a zero-truncated production-summary boundary, a
   single-study boundary, and unit-rescaling equivariance. Production numerical functions are not
   imported into the oracle. Closed-form production/reference comparisons use `rtol=0` and
-  `atol=1e-12`; all four legacy groups are compared to a quadratic-form oracle. The investigator confirmed independent review of these legacy agreement methods under TCCO2-007.
+  `atol=1e-12`. All four legacy groups are compared to a quadratic-form oracle.
 - Point estimates and LoA are required to remain finite at the τ²=0 boundary. The variance approximation uses an untruncated moments estimator. Coverage near a zero-truncated estimate remains uncertain.
 - The published fixture remains numerically immutable; the retained LoA comparison and workflow
   comparator checks use it separately from corrected-method values.
-- Independent statistical review of the manuscript and legacy agreement methods is complete. Final release and downstream promotion require separate authorization. [Review decision](DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026)
+- Final release and downstream promotion require separate authorization. [Release status](../artifacts/STATUS.md)
 
 The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint SE 0.751262 mmHg and margin 1.496922 mmHg. Nominal CIs are −11.58 to −8.59 and +8.42 to +11.41 mmHg. The 76-row union has outer bounds −11.61 and +11.39 mmHg. The release parity test executes the pinned November source in isolation with the original seed. Set `CONWAY_RDATA_PATH` to run the external archive export test from private storage.
 
@@ -184,7 +184,7 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
 - Scientific claim: browser-facing outputs are a serialization of the authoritative Python model, not
   a separate JavaScript implementation.
 - Version gate: canonical parameter assets must contain exactly one current method revision and
-  provisional status; missing, stale, or mixed metadata fail closed. The calculator identifies the method and research use. Both Pages views disclose completed statistical review and the lack of external tests of individual prediction interval coverage and threshold calibration.
+  provisional status. Missing, stale, or mixed metadata fail closed. Both Pages views identify research use and describe the evidence gap for individual prediction interval coverage and threshold calibration.
 - Routing gate: grouped parameter inputs must contain the requested mapped group. Missing groups
   fail closed in Python and Pages, clear any prior browser result, and expose no pooled fallback.
   Successful outputs record `requested_group` and `parameter_group_used`; uploaded subgroup-specific
@@ -222,7 +222,7 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
 - Public branch and tag history is rewritten and checked against the release contract. Independently
   retained clones, caches, and historical deployments outside repository-controlled refs may remain.
 - Final tag, removal of provisional copy, manuscript unfreeze, submission-readiness claims, and
-  final downstream promotion require separate authorization, the locked analysis specification and completed restricted-data authority and provenance review. The independent methods review (TCCO2-007) is complete.
+  final downstream promotion require separate authorization, the locked analysis specification and completed restricted-data authority and provenance review.
 
 ### TCCO2-008
 
@@ -234,7 +234,7 @@ After the [Simon adjudication](../models/future_setting/README.md#original-repor
 
 The first four-chain attempt passed with 4,000 retained draws per chain. The largest rank-normalized R-hat was 1.00074, the smallest bulk ESS was 20,904 and the smallest tail ESS was 11,366. Nine nonfinite proposals were rejected before retained sampling. There were zero post-warmup divergences or maximum-treedepth hits. The maximum Monte Carlo SE was 0.02334 mmHg across the reported continuous endpoints and 0.000197 for threshold probability (rounded up). All 15 synthetic-prior conditional quantiles resolved to a support point. Quadrature orders 32 and 64 agreed to within 0.000001 mmHg for predictive endpoints and 0.000001 for threshold probabilities. The candidate tables and diagnostics are under `.pytest_tmp/future-setting/public-main-simon-2003/`.
 
-In `recovery-adjudicated-v2`, the largest absolute predictive endpoint error against the generating model was 0.418 mmHg. The fitted interval contained 95.26% of the independently integrated generating distribution. All 15 conditional quantiles matched their true support points. The largest absolute threshold-probability error was 0.0269. The fixed-seed rerun `recovery-main-simon-2003` reproduced both the scientific-check and recovery receipts byte for byte. These are results of one prespecified simulation. For the subsequent private application and approved Pages lookup, see the [release record](../models/pages/conditional-release.json). The investigator has since confirmed independent statistical approval.
+In `recovery-adjudicated-v2`, the largest absolute predictive endpoint error against the generating model was 0.418 mmHg. The fitted interval contained 95.26% of the independently integrated generating distribution. All 15 conditional quantiles matched their true support points. The largest absolute threshold-probability error was 0.0269. The fixed-seed rerun `recovery-main-simon-2003` reproduced both the scientific-check and recovery receipts byte for byte. These are results of one prespecified simulation. [Private application and Pages lookup release record](../models/pages/conditional-release.json)
 
 ### Future-setting Pages preview
 

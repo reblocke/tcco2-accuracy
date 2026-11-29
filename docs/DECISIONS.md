@@ -10,11 +10,11 @@ The continuous 45 mmHg cutoff, continuous 40–50 mmHg rule and their paired cha
 
 Original Research and the standalone Short Report lead with simultaneous PaCO₂ given an observed TcCO₂ in ABG-tested patients selected for possible hypercapnia. Both then show the consequences of the equal 5% display-call policy, including potential classification without an ABG, missed cases and false positives per 100 eligible, patient-weighted testing occasions. The paired incremental comparison holds positive-call tolerance fixed. The main policy table also includes the exploratory equal 15% rule. The two pooled, weighted referral optimizations appear in Supplementary Figure 4. [Policy definitions](REFERRAL_POLICY.md)
 
-The public wording update covers statistical review status, cohort selection, and the distinction between the default first-day population and the offline index-measurement option. The private manuscript figures and the empirical analysis files have their existing access restrictions. [Public wording release](https://github.com/reblocke/tcco2-accuracy/pull/29) · [Cohort wording](https://github.com/reblocke/tcco2-accuracy/pull/30)
+The public pages describe cohort selection and the distinction between the default first-day population and the offline index-measurement option. The private manuscript figures and empirical analysis files remain in private storage. [Public wording release](https://github.com/reblocke/tcco2-accuracy/pull/29) · [Cohort wording](https://github.com/reblocke/tcco2-accuracy/pull/30)
 
-## Manuscript scope and statistical review, November 27, 2026
+## Manuscript scope and endpoint inference, November 27, 2026
 
-The investigator confirmed that the independent statistician approved the manuscript methods and the legacy agreement methods (TCCO2-007). The current endpoint confidence intervals use Tipton–Shuster Eq. 4.12 for the sampling variance of the method-of-moments estimator on its direct variance scale. Eq. 4.13 is retained in the historical replay. The TCCO2-003/004 coding corrections used the original inputs. Questions about the 73 publications and 76 legacy effect rows, clustering and the target quantity are documented separately. Earlier dated entries describe the status at the time of each decision.
+The current endpoint confidence intervals use Tipton–Shuster Eq. 4.12 for the sampling variance of the method-of-moments estimator on its direct variance scale. Eq. 4.13 is retained in the historical replay. The TCCO2-003/004 coding corrections used the original inputs. Questions about the 73 publications and 76 legacy effect rows, clustering and the target quantity are documented separately. Earlier dated entries describe the status at the time of each decision.
 
 The primary question is the simultaneous PaCO₂ given an exact observed TcCO₂ among patients who underwent ABG testing. Each patient contributes total weight one across eligible results on their first testing day. The post hoc referral analysis uses rounded device displays and hypothetical 1%, 5% and 10% tolerances for each type of wrong call. Referrals are modeled per 100 eligible, patient-weighted testing occasions. Actual ABG use and new arterial punctures were unmeasured.
 
@@ -76,13 +76,13 @@ Use the authenticated November 27 replay cache without changing its integral, fi
   sets `NODE_OPTIONS=--disable-warning=DEP0040` only for that action until an official fixed release
   is available. It intentionally does not suppress other warning codes, all deprecations, or all
   process warnings.
-- 2026-08-07: Commit `12062da` passed the x86 CI and matching Pages gates. This completes the
-  corrected-provisional engineering wave but does not satisfy independent statistical review.
+- 2026-08-07: Commit `12062da` passed the x86 CI and matching Pages gates, completing the
+  engineering checks for the provisional correction.
   TCCO2-002 source recovery is complete through source-linked, checksummed records for the
   author-supplied Tipton-Shuster R supplement and the Conway application archive in
   `Data/PROVENANCE.md`. Its deliberate link-and-checksum-only non-retention disposition is
-  complete. TCCO2-005 had an executable equation-derived reference comparison. TCCO2-007 was awaiting
-  external review at that point. TCCO2-006 is intentionally phased: agreement recomputation is complete
+  complete. TCCO2-005 had an executable equation-derived reference comparison.
+  TCCO2-006 is phased. Agreement recomputation is complete
   and hash-locked, and the new downstream code remains in-memory and aggregate-only. These project
   states stay in `docs/PLAN.md`; `docs/data_release_contract.json` remains limited to enforceable
   release and data boundaries rather than duplicating a project-management register.
@@ -101,9 +101,8 @@ Use the authenticated November 27 replay cache without changing its integral, fi
   deterministic 73-publication-cluster agreement resampling; truth-pattern-stratified patient
   resampling; current setting mapping; all-positive-value support with a central-95% sensitivity;
   no aggregate-data proportional-bias model; specified 45 mmHg and two-stage outputs; percentile
-  intervals; and at least 10,000 draws with bounded Monte Carlo stability repeats. This records
-  code requirements only; source-data use, publication, result promotion, manuscript status, and
-  any external review are handled outside this repository implementation.
+  intervals; and at least 10,000 draws with bounded Monte Carlo stability repeats. Source-data use,
+  publication, result promotion, and manuscript status require separate decisions.
 - 2026-08-07: Superseding only the downstream resampling and stability details in the preceding
   decision, the source-like new-patient estimand uses ordinary patient-cluster resampling rather than
   fixed truth-pattern strata. Setting-specific analyses select an index record within setting, pooled
@@ -146,8 +145,8 @@ Use the authenticated November 27 replay cache without changing its integral, fi
   Plotly chart so a failed custom run cannot appear to retain a valid result.
 - Agreement calculations, canonical browser parameters, and public agreement artifacts carry
   method revision `agreement_natural_log_tau2_direct_v1` and status `provisional`. The deployment
-  decision allowed this version on Pages and required independent review before a final release or
-  manuscript unfreeze. The investigator confirmed that review on November 27.
+  decision allowed this version on Pages. A final release or manuscript unfreeze requires separate
+  authorization.
 - Public artifact regeneration uses the explicit `public-agreement` profile and public Conway data
   only. Full PaCO2-dependent regeneration requires an explicit restricted input and a scratch/private
   output directory. In-repository full output is permitted only below `.pytest_tmp/` or `.tmp/`;
@@ -186,8 +185,7 @@ Use the authenticated November 27 replay cache without changing its integral, fi
 - 2026-08-04: Production `loa_summary`, `conway_group_summary`, and meta workflow calculations
   zero-truncate a negative method-of-moments τ² estimate before random-effects weights, LoA, and
   equation 4.13. `random_effects_meta(..., truncate_tau2=False)` retains the raw estimate as a
-  diagnostic-only path. At the time, confidence intervals near the τ²=0 boundary awaited
-  independent review. Coverage near the boundary remains uncertain.
+  diagnostic-only path. Coverage near the τ²=0 boundary remains uncertain.
 - LoA confidence intervals are undefined for single-study summaries, so CI bounds are returned as NaN when df ≤ 0 in `src/tcco2_accuracy/core/conway_meta.py`.
 - Main-analysis descriptive counts aggregate by `study_base` (strip trailing parentheses) and treat identical-bias multi-row citations as overlapping cohorts (use max counts) in `src/tcco2_accuracy/core/conway_meta.py`.
 - PaCO2 subgroup assignment follows `docs/SPEC.md:20-27`, which includes ED in `ed_inp` by construction; this differs from `Code/2_trinetx_cleaning_do.do:8-13`, where `ed_inp_group` excludes ED (`is_emer==0`) and requires `cc_time==0`.
@@ -225,7 +223,7 @@ Use the authenticated November 27 replay cache without changing its integral, fi
 
 ## 2026-11-15 — TCCO2-008
 
-The scientific decision selects one additive agreement model per prespecified source class, a joint Gaussian bias/log-variance hierarchy with regularizing hyperpriors, and inverse inference conditional on the fixed empirical index PaCO₂ prior. The independent-unit sampling approximation and the numerical hyperpriors are versioned with the [model](../models/future_setting/README.md). Unresolved source conflicts hold all affected fits with their intended membership intact. The approved source overlay preserves the historical comparator inputs. The real TriNetX application, independent biostatistical review, manuscript promotion and release each have their own disposition.
+The scientific decision selects one additive agreement model per prespecified source class, a joint Gaussian bias/log-variance hierarchy with regularizing hyperpriors, and inverse inference conditional on the fixed empirical index PaCO₂ prior. The independent-unit sampling approximation and the numerical hyperpriors are versioned with the [model](../models/future_setting/README.md). Unresolved source conflicts hold all affected fits with their intended membership intact. The approved source overlay preserves the historical comparator inputs. Applying the model to the TriNetX cohort and releasing results each require authorization.
 
 The final Simon 2003 steady-state figure (p. 865) resolves the overall-stratum hold. The signed axis and midpoint agree on an arterial-minus-transcutaneous bias of −0.89 kPa and limits of −2.81 to +1.03 kPa. The mean in the Results prose has the opposite sign to the figure in its stated orientation. Use the figure’s ±1.96 SD span and the 135 steady-state pairs from 15 adults. The pooled analysis describes no participant-level variance correction, so apply the existing repeated-measures adjustment once to the reconstructed variance. This correction belongs to the future-setting overlay for the 75-unit overall fit. [Simon et al.](https://doi.org/10.1034/j.1399-6576.2003.00170.x)
 
@@ -255,7 +253,7 @@ The manuscript, synthetic demonstration and uploaded-prior calculator use the po
 
 ## 2026-11-17 — Approved public TriNetX summary lookup
 
-The investigator explicitly authorized publication and deployment of summary predictions for all four settings. Pages defaults to the 324-row lookup derived from the verified saved private grid under the reporting amendment. The exact prior, patient records, full curves and raw numerical certificates remain on the mini. The output carries the actual extended posterior identities and separate original agreement-reference identities. Publication approval is distinct from independent biostatistical review and individual coverage validation. The exact approved bytes and Pages allowlist are recorded in `data_release_contract.json`, with provenance in `models/pages/conditional-release.json`.
+The investigator explicitly authorized publication and deployment of summary predictions for all four settings. Pages defaults to the 324-row lookup derived from the verified saved private grid under the reporting amendment. The exact prior, patient records, full curves and raw numerical certificates remain on the mini. The output carries the actual extended posterior identities and separate original agreement-reference identities. Clinical prediction coverage requires paired observations in the intended population. The exact approved bytes and Pages allowlist are recorded in `data_release_contract.json`, with provenance in `models/pages/conditional-release.json`.
 
 ## Public distribution plots for paired predictions
 
@@ -285,4 +283,4 @@ The investigator chose shared expected ABG ceilings for the two weighted panels 
 
 Use Tipton–Shuster Equation 4.12 for all new frequentist agreement-limit intervals. Its conditional variance describes the DerSimonian–Laird estimator used in both pools. Equation 4.13 supplied the information approximation in the November reconstruction. Its four historical rows remain reproducible at commit `9211aec4b4278fd888e9c9c516b5aacfbe3676fe`. Stage current outputs for review and preserve the five approved release files.
 
-The chosen within-study target is the geometric variance center for the historical two-SD reference range. The predictive model integrates over the new setting and observation. Zero truncation, estimated precisions, omitted covariances and influential studies limit confidence calibration. Independent reproduction of the arithmetic is complete. At the time of this decision, clinical transport and statistical sign-off were open. See the [later review disposition](#manuscript-scope-and-statistical-review-november-27-2026).
+The chosen within-study target is the geometric variance center for the historical two-SD reference range. The predictive model integrates over the new setting and observation. Zero truncation, estimated precisions, omitted covariances and influential studies limit confidence calibration. R and Python reproduced the endpoint calculations. Clinical transport requires paired data in the intended settings. [Project scope](#manuscript-scope-and-endpoint-inference-november-27-2026)

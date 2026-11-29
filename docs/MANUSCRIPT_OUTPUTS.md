@@ -1,10 +1,10 @@
 # Manuscript outputs
 
-The [historical review index](../works-in-progress/README.md) preserves the Original Research and standalone Short Report alternatives, the supplement, reversible comparisons and the [statistical review questions](../works-in-progress/reviewer-questions.md). The source-specific appraisal and same-75-row endpoint replay accompany the journal supplement. On November 24, 2026, the custodian approved the aggregate file for draft PR #24. It reports code-specific reweighting, crossed population and fit comparisons, ambulatory influence estimates and within-draw strategy differences. The exact empirical prior and full curves remain on the mini. [Manuscript aggregate tables and approved source checksum](../works-in-progress/manuscript-aggregate-tables.md)
+The historical packet preserves the Original Research and standalone Short Report alternatives, the supplement, reversible comparisons and methods checks. The source-specific appraisal and same-75-row endpoint replay accompany the journal supplement. On November 24, 2026, the custodian approved the aggregate file for draft PR #24. It reports code-specific reweighting, crossed population and fit comparisons, ambulatory influence estimates and within-draw strategy differences. The exact empirical prior and full curves remain on the mini. [Historical index](../works-in-progress/README.md) · [Methods checks](../works-in-progress/reviewer-questions.md) · [Manuscript aggregate tables and approved source checksum](../works-in-progress/manuscript-aggregate-tables.md)
 
 ## Next steps for manuscript review
 
-Original Research and its supplement lead private coauthor review. The Short Report is a standalone alternative. The investigator confirmed independent statistical approval of both the manuscript methods and the separate legacy agreement methods review (TCCO2-007). Coauthors still need to review the selected paper, confirm authorship, affiliations, ethics and AI disclosures, and agree on the submission format. Proof the selected document in native Word before submission. [Review decision](DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026) · [Journal instructions](https://journals.sagepub.com/author-instructions/RSP)
+Original Research and its supplement lead private coauthor review. The Short Report is a standalone alternative. Coauthors still need to review the selected paper, confirm authorship, affiliations, ethics and AI disclosures, and agree on the submission format. Proof the selected document in native Word before submission. [Project scope](DECISIONS.md#manuscript-scope-and-endpoint-inference-november-27-2026) · [Journal instructions](https://journals.sagepub.com/author-instructions/RSP)
 
 Both private manuscripts lead with the predicted PaCO₂ and the two threshold probabilities given an observed TcCO₂. They then report modeled ABG referrals, missed cases and false positives per 100 eligible, patient-weighted testing occasions. The ambulatory pointwise credible bands retain gaps where the precision rule withheld them. Both threshold probabilities are available at all 81 readings. [Precision criteria](#threshold-risk-and-classification-given-an-exact-reading)
 
@@ -82,7 +82,7 @@ The private repair workspace retains the source and output hashes, replay comman
 
 ## Current tracked manuscript-support files
 - Error-model parameters: `artifacts/manuscript_parameters.csv` + `artifacts/manuscript_parameters.md`
-  - Corrected-provisional; may support method review but not final manuscript promotion.
+  - Corrected-provisional. Use these files to reproduce the provisional estimates.
 - Confusion matrix (rounded aggregate): `artifacts/manuscript_confusion_matrix.md`
   - Retained frozen legacy-method comparator; not release-approved.
 - Two-stage strategy (rounded aggregate): `artifacts/manuscript_table2_two_stage.md`
@@ -124,7 +124,7 @@ Reproduce the empirical runs inside the private workspace on the mini. Install t
 
 For the historical forward classification calculation, run `classification_figure.py PRIVATE_OUTPUT ORIGINAL MANIFEST WIP PRIVATE_EXHIBITS` with the manuscript environment. Supply the current WIP directory with the Markdown classification table, Word supplement and archived December classification PNG. The builder integrates each posterior draw over the full patient-weighted arterial support and checks the four confusion-matrix cells in both tables before rendering the figure and its historical comparison. The historical plot spans arterial values of 30–60 mmHg. In the streamlined Original Research, Figure 1 uses observed TcCO₂ on the horizontal axis and Figure 2 uses modeled overall accuracy.
 
-Review scope includes source and model checks, private calculations and rendering. Independent statistical review is complete. External paired validation was outside scope. Journal submission awaits author approval.
+The packet includes source and model checks, private calculations and rendering. External paired validation was outside scope. Journal submission awaits author approval.
 
 Run `verify_grid.py PRIVATE_OUTPUT ORIGINAL MANIFEST` on the mini to independently recompute every integer TcCO₂ reading from 20 through 100 mmHg in all four settings (324 rows). It uses the full arterial support and posterior chains, ordinary-scale Gaussian quadrature, and separate calculations of threshold masses and chain-batch errors. It compares both quadrature orders, each median and interval, both inclusive threshold probabilities, and every decision to withhold an estimate. The 47 mmHg reading remains a worked example. The portable CI acceptance test exercises known mixture predictions across the full grid and detects incorrect holds or missing rows. Run `validate.py PATH_TO_MIXTURE_DYLIB` for the analytic mixture and ABG-referral cases. Public fit provenance is in `models/pages/summary.json`; the All precision extension and original grid receipt are on the mini.
 

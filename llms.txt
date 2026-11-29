@@ -12,7 +12,7 @@ Abstract/poster stage. Results have been presented at ATS 2025 and CHEST 2025. T
 
 Statistical status:
 - Current analytic endpoint intervals use `tipton_shuster_dl_eq4_12_v1`. Parameter draws retain `agreement_natural_log_tau2_direct_v1`.
-- Independent statistical review of the manuscript methods and the legacy agreement methods (TCCO2-007) is complete. Individual prediction interval coverage and threshold calibration have not been externally validated.
+- Individual prediction interval coverage and threshold calibration have not been externally validated.
 - Legacy downstream outputs under artifacts/ remain frozen. Historical approved manuscript figures and aggregate tables are indexed in works-in-progress/README.md.
 - Current validation-ticket states and minimum completion evidence are maintained in docs/PLAN.md.
 

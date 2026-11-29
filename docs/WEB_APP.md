@@ -22,7 +22,7 @@ Use `public-adjudicated-v2` for `icu`, `ed_inp`, and `pft`. The current conditio
 
 On current `main`, run `make stage-web` to stage the approved assets, `make serve` for a local preview, `make verify` for contract and browser tests, and `make visual-qa` for desktop and mobile screenshots and load times. Regenerating numerical assets from saved runs uses the historical checkout and the corresponding run receipts. [Four agreement assets](FUTURE_SETTING.md#replaying-the-november-17-release) · [Conditional lookup](MANUSCRIPT_OUTPUTS.md#approved-summary-export)
 
-The investigator confirmed completion of independent statistical review. External validation of individual prediction interval coverage and threshold calibration was outside this project. [Review decision](DECISIONS.md#manuscript-scope-and-statistical-review-november-27-2026)
+External validation of individual prediction interval coverage and threshold calibration was outside this project. [Project scope](DECISIONS.md#manuscript-scope-and-endpoint-inference-november-27-2026)
 
 ## Offline private chart
 

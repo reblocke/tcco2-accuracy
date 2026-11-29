@@ -172,11 +172,11 @@ def _write_review(binary, out):
             )
         )
     (out / "agreement.md").write_text("\n".join(lines) + "\n")
-    (out / "reviewer-questions.md").write_text("""# Statistical review of endpoint uncertainty
+    (out / "reviewer-questions.md").write_text("""# Endpoint uncertainty and reproducibility
 
-The investigator confirmed approval of the manuscript methods and the independent legacy agreement review (TCCO2-007). The current endpoint confidence intervals use Eq. 4.12. The archived Eq. 4.13 replay documents the earlier calculation.
+The current endpoint confidence intervals use Eq. 4.12. The archived Eq. 4.13 replay documents the earlier calculation.
 
-The published-equation derivation and the 75-row replay have been independently reproduced. The Python ledger calculation agrees with the R calculation on the checksum-verified Figshare binary. The [agreement table](agreement.md) gives the separate intervals and identifies the inputs. The earlier author-supplied R supplement is documented by checksum in the repository provenance record.
+The Python ledger calculation agrees with the R calculation on the checksum-verified 75-row Figshare binary. The agreement table gives the separate intervals and identifies the inputs. The earlier author-supplied R supplement is documented by checksum in the repository provenance record. [Agreement table](agreement.md)
 
 1. The diagonal approximation omits covariance among estimates that share study data and weights. Equation 4.12 conditions on known precisions and describes the untruncated moments estimator. Zero truncation can change its sampling law.
 2. Study influence affects precision. Deleting each of 73 publications gave endpoint SEs of 1.13 and 1.35 mmHg. Omitting Simon reduced estimated bias heterogeneity from 8.85 to 2.88 mmHg². The archive replay retains its original input. The predictive model uses the source-adjudicated sign and applies the repeat correction once.
