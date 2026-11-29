@@ -124,8 +124,7 @@ workflows. `artifacts/STATUS.md` is the authority for whether each output is
 corrected-provisional or frozen at the legacy agreement-method revision. The
 canonical bootstrap parameters include `agreement_method_version` and
 `results_status`; legacy inference rejects missing, stale, or mixed values.
-Canonical promotion also requires the locked source, seed, draw count, and bootstrap mode in
-`artifacts/STATUS.md`; custom candidates must be written outside `artifacts/`.
+The five canonical files retain their release hashes. Current scratch tables identify the endpoint interval procedure in `endpoint_ci_method`. For the lower endpoint the limits are `ci_l` and `lower_ci_high`. For the upper endpoint they are `upper_ci_low` and `ci_u`. The `effect_rows` field counts the study summaries used for the degrees of freedom.
 
 Only public Conway-derived agreement outputs are promoted in the current wave.
 Classification metrics, two-stage summaries, prediction intervals, confusion
@@ -164,8 +163,7 @@ permission, and retention items remain `HUMAN REVIEW REQUIRED`.
   or internal draft files as machine-readable surfaces.
 - The static app is research software only and is not intended for clinical
   decision-making.
-- Corrected browser outputs remain provisional pending independent biostatistical
-  review; frozen downstream artifacts must not be described as corrected.
+- Independent statistical review is complete. Clinical coverage and threshold calibration remain unverified. Frozen downstream artifacts retain their original method and release status.
 - Public branch and tag history is rewritten and checked against the release contract. Independently
   retained clones, caches, and historical Pages deployments outside repository-controlled refs may
   retain earlier material.
@@ -183,3 +181,18 @@ The public calculator displays the approved summary lookup together with separat
 The [paired-study appraisal](works-in-progress/study-appraisal.csv) describes the 76-row source union, including 75 overall units. It distinguishes inherited Conway protocol and risk judgments from primary-report adjudications. Unreported timing, calibration and failures are identified in the corresponding fields.
 
 The [manuscript threshold-risk figure](works-in-progress/classification-figure.png) uses those lookup probabilities at each exact TcCO₂. Its bands are pointwise credible intervals for each threshold probability. The [conditional classification bars](works-in-progress/classification-by-reading.png) give percentages among testing occasions with that exact reading. The ABG policies in the [review tables](works-in-progress/referral-tables.md) give outcomes per 100 eligible occasions, using rounded device displays.
+
+### Private independent-tolerance evaluation
+
+The additional [independent-tolerance workflow](docs/REFERRAL_POLICY.md#independent-call-tolerances-november-27-2026) produces one private report per setting, with nine policies and 18 paired comparisons. Equal-tolerance policies are references; these outputs do not change the approved public tables or calculator.
+
+| Field | Definition and units | Validation and missingness |
+| --- | --- | --- |
+| `negative_cap` | Maximum certified model-averaged probability of PaCO₂ ≥45 at a negative display; probability fraction | API: finite, strictly between 0 and 0.5; study grid: 0.01, 0.05, 0.10 |
+| `positive_cap` | Maximum certified model-averaged probability of PaCO₂ <45 at a positive display; probability fraction | Same range and grid; independent of `negative_cap` |
+| `extra_referrals_per_100` | Posterior mean and `[lower, median, upper]` 95% interval for newly referred occasions per 100 eligible patient-weighted occasions | Strict minus loose policy on common draws; nonnegative; includes only newly referred grid bins |
+| `avoided_errors_per_100` | Corresponding FN avoided when tightening the negative tolerance, or FP avoided when tightening the positive tolerance | Loose minus strict errors on common draws; between zero and extra referrals |
+| `abgs_per_error_avoided` | Posterior summary of extra referrals divided by avoided errors within each draw; ABGs per error | No percent multiplier; 0/0 undefined, positive/0 unbounded; partial undefined intervals withheld; explicit statuses and draw counts retained |
+| `ratio_of_expected_counts` | Posterior-mean extra referrals divided by posterior-mean errors avoided; ABGs per error | Separate from the paired ratio and from ratios of marginal medians; null with explicit undefined/unbounded status when the denominator is zero |
+
+All report `median_cri` arrays use `[2.5th percentile, median, 97.5th percentile]`. Existing call-specific error rates and whole-strategy FNR/FPR are percentages; population call/error/referral counts are per 100 occasions. `draw_counts` counts posterior draws, not patients. Exact joint arrays, unrounded figure data, result JSON and candidate exhibits remain in approved private output locations.

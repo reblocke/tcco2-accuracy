@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -20,29 +22,29 @@ CORRECTED_TARGETS = {
         -0.113811361575801,
         4.02746808637818,
         8.85951341077083,
-        -11.2800649532579,
-        11.0524422301063,
+        -11.613670257700708,
+        11.386047534549107,
     ),
     "icu": (
         -0.596087967926880,
         4.69358324490349,
         1.88742995591776,
-        -12.3538952915815,
-        11.1617193557278,
+        -12.360612033500011,
+        11.168436097646254,
     ),
     "arf": (
         1.69183584577254,
         4.89029630952780,
         3.15749561582049,
-        -12.3965448415699,
-        15.7802165331150,
+        -12.435424164262194,
+        15.819095855807284,
     ),
     "lft": (
         -0.046951514427622,
         2.78249509283438,
         1.44665912497586,
-        -11.1629173900598,
-        11.0690143612045,
+        -11.234611919234085,
+        11.140708890378841,
     ),
 }
 
@@ -154,7 +156,7 @@ def test_positive_tau2_uses_direct_scale_variance_coefficient() -> None:
     expected_tau2 = 3.5
     expected_sigma2 = float(np.cbrt(4 * 5 * 6))
     total_variance = expected_sigma2 + expected_tau2
-    var_tau2 = 2 / np.sum((v_bias + expected_tau2) ** -2)
+    var_tau2 = 2 * (0.5 + expected_tau2) ** 2 / (len(bias) - 1)
     direct_tau2_contribution = var_tau2 / total_variance
     equivalent_log_tau2_contribution = (expected_tau2**2 / total_variance) * (
         var_tau2 / expected_tau2**2
@@ -279,3 +281,24 @@ def test_single_study_meta_edge_case() -> None:
     assert np.isnan(loa.ci_u_mod)
     assert np.isnan(loa.ci_l_rve)
     assert np.isnan(loa.ci_u_rve)
+
+
+def test_archived_endpoint_intervals_and_direct_dl_variance():
+    ledger = pd.read_csv(
+        Path(__file__).resolve().parents[2] / "models/future_setting/source_ledger.csv"
+    )
+    archive = ledger[ledger.source_objects.str.split("|").map(lambda sources: "main" in sources)]
+    s2 = archive.archive_s2_star.to_numpy()
+    n = archive.participants.to_numpy()
+    vi = s2 / n
+    loa = loa_summary(archive.archive_bias, vi, np.log(s2) + 1 / (n - 1), 2 / (n - 1))
+    assert loa.studies == 75
+    assert _loa_variance_components(loa.sd**2, loa.tau2, vi)[2] == pytest.approx(
+        8.1081171757793, abs=1e-10, rel=0
+    )
+    assert loa.lower_endpoint_ci == pytest.approx(
+        (-11.5801931990694, -8.5863499883506), abs=1e-10, rel=0
+    )
+    assert loa.upper_endpoint_ci == pytest.approx(
+        (8.4158935507097, 11.4097367614285), abs=1e-10, rel=0
+    )

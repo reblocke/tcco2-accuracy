@@ -50,16 +50,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--seed",
         type=int,
         default=CANONICAL_PUBLIC_SEED,
-        help=f"Random seed. Canonical public promotion requires {CANONICAL_PUBLIC_SEED}.",
+        help=f"Random seed. The pinned release used {CANONICAL_PUBLIC_SEED}.",
     )
     parser.add_argument(
         "--n-boot",
         type=int,
         default=CANONICAL_PUBLIC_N_BOOT,
-        help=(
-            "Bootstrap draws per subgroup. Canonical public promotion requires "
-            f"{CANONICAL_PUBLIC_N_BOOT}."
-        ),
+        help=(f"Bootstrap draws per subgroup. The pinned release used {CANONICAL_PUBLIC_N_BOOT}."),
     )
     parser.add_argument(
         "--thresholds",
@@ -72,7 +69,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help=(
-            "Public Conway study table (CSV/XLSX). Canonical public promotion requires "
+            "Public Conway study table (CSV/XLSX). The pinned release used "
             "Data/conway_studies.csv; use a noncanonical output for overrides."
         ),
     )
@@ -88,7 +85,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         choices=BOOTSTRAP_MODES,
         default=CANONICAL_PUBLIC_BOOTSTRAP_MODE,
         help=(
-            "Bootstrap uncertainty mode. Canonical public promotion requires "
+            "Bootstrap uncertainty mode. The pinned release used "
             f"{CANONICAL_PUBLIC_BOOTSTRAP_MODE}."
         ),
     )
@@ -126,10 +123,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("artifacts"),
+        required=True,
         help=(
-            "Output directory. The canonical artifacts/ destination accepts only the locked "
-            "public promotion contract; use scratch output for custom runs."
+            "Destination for this run. Use a scratch directory such as "
+            ".pytest_tmp/endpoint-review for public agreement estimates or a private "
+            "destination for the full profile."
         ),
     )
     return parser.parse_args(argv)
@@ -287,7 +285,7 @@ def _validate_canonical_public_promotion(
     conway_path: Path,
     out_dir: Path,
 ) -> None:
-    """Reject noncanonical inputs before replacing repository promotion artifacts."""
+    """Protect the five files from the pinned release before starting a new run."""
 
     if out_dir.resolve() != CANONICAL_ARTIFACTS_DIR.resolve():
         return
@@ -302,15 +300,13 @@ def _validate_canonical_public_promotion(
     if args.bootstrap_mode != CANONICAL_PUBLIC_BOOTSTRAP_MODE:
         mismatches.append(f"--bootstrap-mode={args.bootstrap_mode}")
 
+    message = (
+        "The five artifacts belong to a pinned release. Use --out .pytest_tmp/endpoint-review "
+        "for a current candidate. See artifacts/STATUS.md for the historical checkout."
+    )
     if mismatches:
-        raise ArtifactProfileError(
-            "Canonical public promotion to artifacts/ requires "
-            "--input-study-table=Data/conway_studies.csv, "
-            f"--seed={CANONICAL_PUBLIC_SEED}, --n-boot={CANONICAL_PUBLIC_N_BOOT}, "
-            f"and --bootstrap-mode={CANONICAL_PUBLIC_BOOTSTRAP_MODE}; mismatches: "
-            f"{', '.join(mismatches)}. Use a noncanonical --out such as "
-            ".pytest_tmp/public-agreement-candidate for custom runs."
-        )
+        message += f" Settings differing from that release include {', '.join(mismatches)}."
+    raise ArtifactProfileError(message)
 
 
 def _validate_full_output_path(out_dir: Path) -> None:

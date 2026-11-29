@@ -1,7 +1,7 @@
 """Standalone reference equations for the Conway agreement meta-analysis.
 
 This module is deliberately independent of the application package. It follows
-Tipton and Shuster equations 4.4-4.5, 4.13-4.16, and 5.5 directly so tests can
+Tipton and Shuster equations 4.4-4.5, 4.12 and 4.16, and 5.5 directly so tests can
 compare the production implementation against a separately expressed reference.
 """
 
@@ -133,7 +133,14 @@ def agreement_reference_from_inputs(
     total_variance = sigma2 + tau2
 
     v_bias = np.asarray(v_bias, dtype=float)
-    var_tau2 = float(2 / np.sum((v_bias + tau2) ** -2))
+    weights = 1 / v_bias
+    projection = np.diag(weights) - np.outer(weights, weights) / weights.sum()
+    scaled = projection @ np.diag(v_bias + tau2)
+    var_tau2 = (
+        2 * np.trace(scaled @ scaled) / np.trace(projection) ** 2
+        if len(v_bias) > 1
+        else float("nan")
+    )
     b_sigma2 = sigma2**2 / total_variance
     b_tau2 = 1 / total_variance
     var_loa_model = (

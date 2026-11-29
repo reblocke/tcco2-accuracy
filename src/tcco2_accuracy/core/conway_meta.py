@@ -11,6 +11,7 @@ from scipy import stats
 from .validate_inputs import validate_conway_meta_inputs_df
 
 AGREEMENT_METHOD_VERSION = "agreement_natural_log_tau2_direct_v1"
+ENDPOINT_CI_METHOD = "tipton_shuster_dl_eq4_12_v1"
 RESULTS_STATUS = "provisional"
 
 
@@ -35,6 +36,16 @@ class LoaSummary:
     ci_u_mod: float
     ci_l_rve: float
     ci_u_rve: float
+
+    @property
+    def lower_endpoint_ci(self) -> tuple[float, float]:
+        """Robust two-sided interval about the lower reference limit."""
+        return self.ci_l_rve, self.loa_l + (self.loa_l - self.ci_l_rve)
+
+    @property
+    def upper_endpoint_ci(self) -> tuple[float, float]:
+        """Robust two-sided interval about the upper reference limit."""
+        return self.loa_u - (self.ci_u_rve - self.loa_u), self.ci_u_rve
 
 
 @dataclass(frozen=True)
@@ -180,7 +191,7 @@ def _loa_variance_components(
 ) -> tuple[float, float, float]:
     """Return Eq. 4.16 coefficients and direct-scale Var(tau^2).
 
-    Tipton-Shuster Eq. 4.13 estimates ``Var(tau^2)`` on the direct variance
+    Tipton-Shuster Eq. 4.12 estimates ``Var(tau^2)`` on the direct variance
     scale. Equation 4.16 therefore uses ``1 / (sigma^2 + tau^2)`` as its
     coefficient, without a log-tau transformation.
     """
@@ -189,19 +200,35 @@ def _loa_variance_components(
     if not np.isfinite(total_variance) or total_variance <= 0:
         raise ValueError("LoA total variance (sigma2 + tau2) must be finite and positive")
 
-    adjusted_variances = np.asarray(v_bias, dtype=float) + tau2
+    v_bias = np.asarray(v_bias, dtype=float)
+    adjusted_variances = v_bias + tau2
     if (
         adjusted_variances.size == 0
         or not np.isfinite(adjusted_variances).all()
+        or np.any(v_bias <= 0)
         or np.any(adjusted_variances <= 0)
     ):
-        raise ValueError("Eq. 4.13 requires finite, positive v_bias + tau2 denominators")
+        raise ValueError("Eq. 4.12 requires finite, positive v_bias + tau2 and v_bias")
 
-    precision_sum = float(np.sum(adjusted_variances**-2))
-    if not np.isfinite(precision_sum) or precision_sum <= 0:
-        raise ValueError("Eq. 4.13 precision sum must be finite and positive")
-
-    var_tau2 = 2 / precision_sum
+    # Evaluate 2 tr(P S P S) / tr(P)^2 without a square study-by-study matrix.
+    # P is the DL fixed-weight residual matrix, S = diag(v_bias + tau2).
+    if v_bias.size == 1:
+        var_tau2 = float("nan")
+    else:
+        weights = 1 / v_bias
+        fractions = weights / weights.sum()
+        # P_ii = w_i * sum(w_j, j != i) / sum(w). Direct sums retain small
+        # weights even when one very precise study dominates the denominator.
+        preceding = np.r_[0.0, np.cumsum(weights[:-1])]
+        following = np.r_[np.cumsum(weights[:0:-1])[::-1], 0.0]
+        diagonal = fractions * (preceding + following)
+        diagonal_sum = np.sum((diagonal * adjusted_variances) ** 2)
+        # For i != j, P_ij^2 S_ii S_jj factors into cross_i * cross_j.
+        cross = fractions * (weights * adjusted_variances)
+        off_diagonal_sum = 2 * np.dot(cross[1:], np.cumsum(cross[:-1]))
+        var_tau2 = 2 * (diagonal_sum + off_diagonal_sum) / diagonal.sum() ** 2
+        if not np.isfinite(var_tau2) or var_tau2 < 0:
+            raise ValueError("Eq. 4.12 requires an estimable DL sampling variance")
     b_sigma2 = sigma2**2 / total_variance
     b_tau2 = 1 / total_variance
     return b_sigma2, b_tau2, var_tau2
@@ -230,6 +257,10 @@ def loa_summary(bias, v_bias, logs2, v_logs2, truncate_tau2: bool = True) -> Loa
         a negative raw estimate may not define valid LoA uncertainty components.
     """
 
+    bias = np.asarray(bias, dtype=float)
+    v_bias = np.asarray(v_bias, dtype=float)
+    usable_bias = np.isfinite(bias) & np.isfinite(v_bias)
+    bias, v_bias = bias[usable_bias], v_bias[usable_bias]
     bias_row = random_effects_meta(bias, v_bias, truncate_tau2=truncate_tau2)
     logs2_row = random_effects_meta(logs2, v_logs2, truncate_tau2=truncate_tau2)
     bias_mean = bias_row.mean

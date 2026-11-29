@@ -1,12 +1,87 @@
 """The restricted input chain must fail closed even under optimized Python."""
 
+import importlib
 import json
 import subprocess
 import sys
 from hashlib import sha256
 from pathlib import Path
 
+import pytest
+
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts/manuscript"
+
+
+def test_private_packet_stays_inside_scratch_until_atomic_completion(tmp_path, monkeypatch):
+    """A completed or interrupted build must never stage empirical bytes in the public checkout."""
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    import private_inputs
+
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    (checkout / ".git").mkdir()
+    public = checkout / "public"
+    public.mkdir()
+    monkeypatch.setattr(
+        private_inputs, "__file__", str(checkout / "scripts/manuscript/private_inputs.py")
+    )
+    for name in (".tmp", ".pytest_tmp"):
+        root = checkout / name
+        root.mkdir()
+        with pytest.raises(ValueError, match="private|scratch"):
+            with private_inputs.stage_private_directory(root):
+                pytest.fail("Reached a writable stage outside the scratch root")
+        alias = root / "public-link"
+        alias.symlink_to(public, target_is_directory=True)
+        with pytest.raises(ValueError, match="private"):
+            with private_inputs.stage_private_directory(alias):
+                pytest.fail("Reached a writable stage through a public symlink")
+        dest = root / "candidate"
+        dest.mkdir()
+        with pytest.raises(RuntimeError, match="interrupted"):
+            with private_inputs.stage_private_directory(dest) as stage:
+                assert stage.is_relative_to(root) and not any(dest.iterdir())
+                (stage / "result").write_text("partial")
+                raise RuntimeError("interrupted")
+        assert not any(dest.iterdir()) and set(root.iterdir()) == {dest, alias}
+        with private_inputs.stage_private_directory(dest) as stage:
+            assert stage.is_relative_to(root) and not any(dest.iterdir())
+            (stage / "result").write_text("complete")
+        assert (dest / "result").read_text() == "complete"
+        assert set(root.iterdir()) == {dest, alias}
+
+
+@pytest.mark.parametrize(
+    ("builder", "inputs"),
+    [("endpoint_review", ("archive",)), ("endpoint_documents", ("parents", "tables"))],
+)
+def test_endpoint_builders_guard_destinations_before_reading_inputs(
+    tmp_path, monkeypatch, builder, inputs
+):
+    if builder == "endpoint_documents":
+        pytest.importorskip("docx")
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    import private_inputs
+
+    run = importlib.import_module(builder).run
+    checkout = tmp_path / "checkout"
+    (checkout / ".git").mkdir(parents=True)
+    public = checkout / "public"
+    public.mkdir()
+    monkeypatch.setattr(
+        private_inputs, "__file__", str(checkout / "scripts/manuscript/private_inputs.py")
+    )
+    paths = [tmp_path / name for name in inputs]
+    with pytest.raises(ValueError, match="private workspace"):
+        run(*paths, public)
+    assert not any(public.iterdir())
+    private = tmp_path / "private"
+    private.mkdir()
+    saved = private / "manifest.json"
+    saved.write_text("previous review")
+    with pytest.raises(ValueError, match="empty private"):
+        run(*paths, private)
+    assert saved.read_text() == "previous review"
 
 
 def test_self_consistent_replacement_stage_is_rejected_under_optimization(tmp_path):

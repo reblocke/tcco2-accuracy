@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Patch
 from private_inputs import private_destination, require_digest
+from referral_quadrature import absolute_places
 from referral_report import CAPS, GROUPS
 
 from tcco2_accuracy.core.referral_policy import display_policy
@@ -267,7 +268,7 @@ def run(work, dest):
                 (
                     k,
                     *[
-                        fmt(r["median_cri"][n])
+                        fmt(r["median_cri"][n], absolute_places(g, k, n))
                         for n in (
                             "negative",
                             "positive",

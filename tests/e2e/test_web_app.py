@@ -31,16 +31,17 @@ def test_comparison_without_javascript(browser, web_server):
     ctx = browser.new_context(java_script_enabled=False)
     page = ctx.new_page()
     page.goto(web_server + "research.html")
-    expect(page.locator("#results-across-settings img")).to_have_attribute(
-        "src", re.compile(r"/works-in-progress/paired-prediction\.png$")
-    )
-    expect(page.get_by_role("link", name="Cohort and example predictions")).to_be_visible()
     expect(
         page.get_by_text(
             "An independent statistician approved the manuscript methods.", exact=False
         )
     ).to_be_visible()
+    expect(page.get_by_text("coverage and threshold calibration", exact=False)).to_be_visible()
     expect(page.get_by_text("Actual changes in ABG use", exact=False)).to_be_visible()
+    expect(page.locator("#results-across-settings img")).to_have_attribute(
+        "src", re.compile(r"/works-in-progress/paired-prediction\.png$")
+    )
+    expect(page.get_by_role("link", name="Cohort and example predictions")).to_be_visible()
     expect(page.locator("#lookup-tools")).not_to_have_attribute("open", "")
     page.locator("#comparison > summary").click()
     rows = page.locator("tbody tr")
@@ -50,6 +51,14 @@ def test_comparison_without_javascript(browser, web_server):
         for j, pair in enumerate(row["intervals"]):
             label = f"{pair['lower']:+.1f} to {pair['upper']:+.1f}".replace("-", "−")
             expect(rows.nth(i).locator("td").nth(j)).to_have_text(label)
+    page.goto(web_server)
+    page.get_by_text("Population, assumptions and methods", exact=True).click()
+    expect(
+        page.get_by_text(
+            "An independent statistician approved the manuscript methods.", exact=False
+        )
+    ).to_be_visible()
+    expect(page.get_by_text("coverage and threshold calibration", exact=False)).to_be_visible()
     ctx.close()
 
 
@@ -63,14 +72,6 @@ def test_public_trinetx_full_grid_and_release_boundary(page, web_server, width):
     page.on("request", lambda req: traffic.append((req.method, req.url)))
     page.set_viewport_size({"width": width, "height": 900})
     page.goto(web_server)
-    page.get_by_text("Population, assumptions and methods", exact=True).click()
-    expect(
-        page.get_by_text(
-            "An independent statistician approved the manuscript methods.", exact=False
-        )
-    ).to_be_visible()
-    expect(page.get_by_text("coverage and threshold calibration", exact=False)).to_be_visible()
-    page.get_by_text("Population, assumptions and methods", exact=True).click()
     expect(page.locator("#lookup-tc")).to_have_value("")
     expect(page.locator("#lookup-values")).to_be_hidden()
     expect(page.locator("#lookup-setting")).to_have_value("all")

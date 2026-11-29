@@ -109,6 +109,7 @@ def main():
                         k: r[k]
                         for k in [
                             "method",
+                            "method_version",
                             "quantity_type",
                             "membership",
                             "unit",

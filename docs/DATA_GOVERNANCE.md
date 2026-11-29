@@ -71,8 +71,7 @@ uv run python scripts/rebuild_artifacts.py --profile full \
 ```
 
   Neither command is a release or promotion path. Do not regenerate, promote, or unfreeze frozen
-  PaCO2-dependent results until the analysis specification, restricted-data authority, and
-  independent biostatistical review gates are complete.
+  PaCO2-dependent results without the locked analysis specification, restricted-data authority and separate release authorization. The investigator confirmed completion of the legacy methods review (TCCO2-007).
 
 ## Public-reference history remediation and retained outputs
 
@@ -90,7 +89,7 @@ asserted removed.
 
 ## Manuscript review package
 
-The approved public distribution exhibit is a rasterized, grouped manuscript figure. The Word letter, supplement and rounded derived summaries live in the named GitHub WIP package. Every WIP asset, including prose, tables and the source inventory, is checked by exact path and reviewed digest in the current package and public history. Private arterial weights, patient records and full posterior curves remain on the mini. Manuscript inclusion does not change the Pages allowlist.
+The approved public distribution exhibit is a rasterized, grouped manuscript figure. The approved historical Word copies and rounded derived summaries live in the named GitHub WIP package. The current coauthor packet and its asymmetric referral results remain private. Every WIP asset, including prose, tables and the source inventory, is checked by exact path and reviewed digest in the current package and public history. Private arterial weights, patient records and full posterior curves remain on the mini. Manuscript inclusion does not change the Pages allowlist.
 
 On November 24, 2026, the custodian approved the aggregate tables from `manuscript-results-for-review.md` (SHA-256 `9eda8d45034040a81f757854e55701008057a35f299b4428911d53e7ac67d4f3`) for draft PR #24. The [public manuscript tables](../works-in-progress/manuscript-aggregate-tables.md) reproduce the approved table cells. Their public file digest is recorded in `docs/data_release_contract.json`.
 
