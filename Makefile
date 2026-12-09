@@ -1,6 +1,6 @@
 UV ?= uv
 PYTHON ?= $(UV) run python
-RUFF_TARGETS := src tests scripts
+RUFF_TARGETS := src tests scripts analysis
 
 .PHONY: uv-sync history-contract stage-web fmt fmt-check lint test e2e visual-qa serve verify
 
@@ -42,6 +42,15 @@ future-setting-fit:
 
 future-setting-recovery:
 	$(UV) run --locked --offline --group fitting python scripts/future_setting.py recovery $(FUTURE_SETTING_ARGS)
+
+.PHONY: manuscript manuscript-smoke
+manuscript:
+	@test -n "$(CONFIG)" && test -n "$(OUT)" || { echo 'Supply CONFIG and an empty private OUT directory'; exit 2; }
+	$(UV) run --locked --group manuscript python -m analysis.run --config "$(CONFIG)" --out "$(OUT)"
+
+manuscript-smoke:
+	@mkdir -p .pytest_tmp/manuscript-smoke
+	@out=$$(mktemp -d .pytest_tmp/manuscript-smoke/run.XXXXXXXX) && $(UV) run --locked --group manuscript python -m analysis.run --synthetic --out "$$out"
 
 .PHONY: manuscript-wip
 manuscript-wip:

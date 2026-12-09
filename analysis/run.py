@@ -1,0 +1,144 @@
+"""Build the two manuscript analyses from reviewed inputs or the included synthetic model."""
+
+import argparse
+import csv
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+# The receipt-bound original CLI modules use sibling imports in their historical location.
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts/manuscript"))
+
+from private_inputs import digest, stage_private_directory  # noqa: E402
+from referral_inputs import GROUPS  # noqa: E402
+
+from analysis import tables  # noqa: E402
+from analysis.inputs import ReviewedInputs  # noqa: E402
+from analysis.policies import summarize_setting  # noqa: E402
+from tcco2_accuracy.core.conditional_reporting import display_range  # noqa: E402
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2, allow_nan=False, ensure_ascii=False) + "\n")
+
+
+def source_code():
+    roots = (ROOT / "analysis", ROOT / "scripts/manuscript", ROOT / "src/tcco2_accuracy")
+    files = set()
+    for module in tuple(sys.modules.values()):
+        name = getattr(module, "__file__", None)
+        if name and name.endswith(".py"):
+            path = Path(name).resolve()
+            if any(path.is_relative_to(r) for r in roots):
+                files.add(path)
+    return {str(p.relative_to(ROOT)): digest(p) for p in sorted(files)}
+
+
+def run(out, *, config=None, synthetic=False):
+    if (config is not None) == synthetic:
+        raise ValueError("Choose a reviewed configuration or the built-in synthetic model")
+    kind = "synthetic" if synthetic else "empirical"
+    with stage_private_directory(Path(out)) as stage:
+        if synthetic:
+            from analysis import fixture
+
+            inputs = None
+            setting = fixture.setting
+            receipts = {
+                "fixture_source": digest(Path(fixture.__file__)),
+                "chains": 4,
+                "draws_per_chain": 32,
+            }
+        else:
+            inputs = ReviewedInputs(Path(config))
+            setting, receipts = inputs.setting, inputs.receipts
+        grid, policies = [], {}
+        for group in GROUPS:
+            rows, coarse, fine, lo, hi, ref = setting(group)
+            for row in rows:
+                row["source_kind"] = kind
+                for name in ("pi_low", "median", "pi_high", "p_ge45", "p_ge52"):
+                    bounds = [row[name + "_numerical_low"], row[name + "_numerical_high"]]
+                    row[name + "_display"] = display_range(bounds, percent=name.startswith("p_ge"))
+            grid.extend(rows)
+            policies[group] = dict(
+                summarize_setting(group, coarse, fine, lo, hi, ref), source_kind=kind
+            )
+        with (stage / "prediction.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=grid[0])
+            writer.writeheader()
+            writer.writerows(grid)
+        write_json(stage / "referral.json", policies)
+        packet = tables.build(policies, inputs)
+        write_json(stage / "tables.json", packet)
+        for key, table in packet.items():
+            (stage / (key + ".md")).write_text(tables.markdown(table))
+        from analysis import exhibits
+
+        exhibits.prediction(grid, stage)
+        exhibits.referral(policies["all"], stage)
+        write_json(
+            stage / "statistics.json",
+            {
+                "source_kind": kind,
+                "simultaneous_paco2_at_tc47": [r for r in grid if r["tc_mmhg"] == 47],
+                "pooled_equal_5_percent": policies["all"]["policies"]["5%"],
+                "paired_pooled_changes": policies["all"]["comparisons"],
+                "interpretation": "Conditional on fixed arterial distributions. Actual ABG use, patient outcomes and predictive coverage in an external paired cohort remain unmeasured.",
+            },
+        )
+        roles = {
+            "figure-1-prediction": "prediction.csv: pi_low, median, pi_high, p_ge45, p_ge52 and qualified credible endpoints",
+            "figure-2-referral": "referral.json: all.curve and all.policies, efficiency vs FN or FP",
+            "table-1": "referral.json: all.policies",
+            "table-s1": "Authenticated first-day cohort, cohort-and-prediction.md and encounter-selection.md",
+            "table-s2": "Adjudicated ledger, hierarchical prediction intervals and historical 75-row Eq. 4.12 endpoint receipt",
+            "table-s3": "Reviewed transport, ambulatory, reference-code and encounter-selection contrasts",
+            "table-s4": "referral.json: four setting policies and the two paired pooled comparisons",
+            "statistics": "prediction.csv and referral.json: observed 47, pooled 5% and paired changes",
+        }
+        if synthetic:
+            roles.update(
+                dict.fromkeys(
+                    ("table-s1", "table-s2", "table-s3"),
+                    "Fixture scope note generated by analysis/tables.py",
+                )
+            )
+        manifest = dict(
+            schema=1,
+            source_kind=kind,
+            inputs=receipts,
+            exhibit_sources=roles,
+            revision=subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+            ).strip(),
+            lock_sha256=digest(ROOT / "uv.lock"),
+            source_files=source_code(),
+            outputs={p.name: digest(p) for p in sorted(stage.iterdir())},
+        )
+        write_json(stage / "manifest.json", manifest)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path, help="Reviewed private input configuration")
+    source.add_argument(
+        "--synthetic", action="store_true", help="Use the deterministic synthetic fixture"
+    )
+    parser.add_argument(
+        "--out", required=True, type=Path, help="Existing empty private output directory"
+    )
+    args = parser.parse_args()
+    os.umask(0o077)
+    run(args.out, config=args.config, synthetic=args.synthetic)
+    print(
+        f"Completed {'synthetic' if args.synthetic else 'empirical'} manuscript exhibits in {args.out}"
+    )
+
+
+if __name__ == "__main__":
+    main()

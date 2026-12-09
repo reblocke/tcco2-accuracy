@@ -1,5 +1,15 @@
 # TcCO2 Accuracy — Decisions
 
+## Reflex ABG comparators and linked arterial thresholds, December 8, 2026
+
+Figure 1 links the 45 and 52 mmHg arterial reference lines to their conditional probabilities. Figure 2 compares modeled ABGs averted against each type of classification error. Treat the reflex policy comparison as exploratory and pair each tolerated risk of a wrong call with the inclusive display interval that triggers an ABG. Add a fixed 35–55 mmHg comparator alongside 40–50 mmHg in the pooled figure and both policy tables. Both use the reviewed rounded-display draws and refer both off-grid tails. [Analysis specification](../ANALYSIS_SPEC.md#modeled-implications-for-arterial-sampling)
+
+## Lean manuscript exhibits, December 8, 2026
+
+Conditional prediction for simultaneous PaCO₂ is the primary result. Modeled consequences of selective ABG referral are secondary. Both formats use the four-setting conditional Figure 1 and the pooled two-panel policy Figure 2, with missed cases and false positives on separate axes. Table 1 retains ABG-for-all, the equal 1%, 5%, 10% and exploratory 15% policies, and the inclusive fixed 40–50 mmHg comparator. Two pooled directional comparisons hold the opposite tolerance at 5%. Tables S1–S4 carry the population, agreement, transport and policy evidence.
+
+The investigator approved archiving both matched-budget threefold-weighted optimizations. The full asymmetric grid, class-level optimization, continuous policies, preliminary abstract comparisons, expanded classification displays and earlier editorial chains have pinned replay routes. The November 28 packet records what coauthors previously received. Generate fresh private exhibits and integrate them during human editing. [Current specification](../ANALYSIS_SPEC.md) · [Build](../REPRODUCE.md) · [Earlier routes](../archive/README.md)
+
 ## Consolidated manuscript reporting, November 28, 2026
 
 Both manuscript formats lead with prediction given an observed TcCO₂ and use the modeled referral tradeoff as the secondary result. Supplementary Table 6 combines the four populations’ rounded-display policies, including the fixed whole-number 40–50 mmHg comparator. Table 7 retains the 24 distinct paired tradeoffs. Table 8 gives the predictive variance components. Table 9 preserves the historical Conway correction and the separate Eq. 4.12 endpoint intervals.

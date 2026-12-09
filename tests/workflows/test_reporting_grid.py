@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tcco2_accuracy.pages_prediction import evidence_masks
+
 
 def test_no_curves_export_still_checks_the_likelihood(tmp_path, monkeypatch):
     root = Path(__file__).resolve().parents[2]
@@ -33,7 +35,7 @@ def test_no_curves_export_still_checks_the_likelihood(tmp_path, monkeypatch):
         json.dumps({k: dict(passed=12, separate_half_cut_checks=12) for k in workflow.DRAWS})
     )
     a, w = np.array([40.0, 45.0, 52.0]), np.array([0.2, 0.5, 0.3])
-    probabilities = workflow.evidence_masks(a, a, [45, 52]) @ w
+    probabilities = evidence_masks(a, a, [45, 52]) @ w
     grid = []
     certificates = []
     for tc in range(20, 101):

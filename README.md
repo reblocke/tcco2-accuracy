@@ -26,23 +26,19 @@ chart. The exact empirical prior and full-resolution curves remain on the mini.
 The frozen outputs in [`artifacts/`](artifacts/STATUS.md) document the legacy
 analysis, including the correction to its mixed-log and analytic variance equations.
 
-## Works in progress
+## Manuscript analysis
 
-The offline [independent referral-tolerance evaluation](docs/REFERRAL_POLICY.md#independent-call-tolerances-november-27-2026) crosses separate negative- and positive-call tolerances and uses paired saved draws to estimate additional modeled ABG referrals per error avoided. New empirical results and manuscript candidates remain private for review. [Reproduction commands](docs/MANUSCRIPT_OUTPUTS.md#independent-referral-tolerance-candidates)
-
-The four-setting figures show how likely simultaneous PaCO₂ is to reach 45 or 52 mmHg after **an observed TcCO₂ reading**. At each reading, the classification bars show what a paired ABG would reveal if TcCO₂ ≥45 mmHg were called positive. The policy figures show modeled ABG referrals per 100 eligible, patient-weighted testing occasions. Actual ABG use and arterial punctures were unmeasured. [Threshold probabilities](works-in-progress/classification-figure.png) · [Classification at each reading](works-in-progress/classification-by-reading.png) · [ABG policies](works-in-progress/referral-tables.md)
-
-Original Research and its supplement are the current private coauthor packet. The Short Report is a standalone alternative. The repository preserves the earlier approved Word copies and methods checks. [Works in progress](works-in-progress/README.md) · [Next steps for manuscript review](docs/MANUSCRIPT_OUTPUTS.md#next-steps-for-manuscript-review)
+The primary analysis predicts simultaneous PaCO₂ given an observed TcCO₂ in ABG-tested patients selected for possible hypercapnia. The secondary analysis compares seven reflex ABG policies on whole-number TcCO₂ displays. It estimates ABGs potentially averted, missed cases and false-positive calls per 100 eligible testing occasions. Actual ABG use and arterial punctures were unmeasured. [Analysis specification](ANALYSIS_SPEC.md) · [Figures and tables](manuscript/README.md)
 
 ## Choose a Route
 
-| Goal | Source/access class | Current evidence and start |
-| --- | --- | --- |
-| Explore the browser | Public staged copies; client-side input | [Static app](https://reblocke.github.io/tcco2-accuracy/) or [local serve](#quick-start); approved TriNetX summaries and grouped curves for research use |
-| Develop or test locally | Repository code and public fixtures | [Locked setup](#quick-start) and [checks](#quality-checks) |
-| Understand or rebuild agreement artifacts | Public Conway table and five promoted outputs | [Artifact status](artifacts/STATUS.md) and [rebuild boundaries](#rebuild-outputs); corrected-provisional only |
-| Try the downstream API | In-memory synthetic inputs | [Synthetic example](#in-memory-downstream-implementation) and [contract](docs/SPEC.md); example is noncompliant |
-| Find private contract/review requirements | Restricted source, approved scratch output and human decisions | [Data governance](docs/DATA_GOVERNANCE.md), [release contract](docs/data_release_contract.json) and [artifact status](artifacts/STATUS.md); legacy results remain frozen |
+| Goal | Start here |
+| --- | --- |
+| Build the two manuscript analyses | `make manuscript` with reviewed private inputs, or `make manuscript-smoke` with the public fixture. [Reproduction guide](REPRODUCE.md) |
+| Explore a conditional prediction | [Static calculator](https://reblocke.github.io/tcco2-accuracy/) · [Local setup](#quick-start) |
+| Review the manuscripts | Original Research and the standalone Short Report are private coauthor drafts. [Editorial crosswalk](manuscript/README.md) · [Earlier approved reading copies](works-in-progress/README.md) |
+| Reproduce a historical result | [Pinned analysis and Word routes](archive/README.md) · [Agreement artifact status](artifacts/STATUS.md) |
+| Use the research software | [Downstream API](#in-memory-downstream-implementation) · [Quality checks](#quality-checks) · [Data governance](docs/DATA_GOVERNANCE.md) |
 
 ## Links And Identifiers
 
@@ -51,7 +47,7 @@ Original Research and its supplement are the current private coauthor packet. Th
 | Static app | https://reblocke.github.io/tcco2-accuracy/ |
 | Repository | https://github.com/reblocke/tcco2-accuracy |
 | Machine-readable index | [llms.txt](llms.txt) |
-| Active validation plan | [docs/PLAN.md](docs/PLAN.md) |
+| Analysis and validation | [Current specification](ANALYSIS_SPEC.md) · [Validation targets](docs/VALIDATION.md) |
 | ATS 2025 abstract | [10.1164/ajrccm.2025.211.Abstracts.A2683](https://doi.org/10.1164/ajrccm.2025.211.Abstracts.A2683) |
 | CHEST 2025 abstract | [10.1016/j.chest.2025.07.3877](https://doi.org/10.1016/j.chest.2025.07.3877) |
 | Conway evidence synthesis | [10.1136/thoraxjnl-2017-211466](https://doi.org/10.1136/thoraxjnl-2017-211466) |
@@ -143,75 +139,7 @@ The exact prior and full curves remain on the mini. [Release record](models/page
 
 ## In-Memory Downstream Implementation
 
-`tcco2_accuracy.workflows.downstream.run_downstream_analysis(...)` is a caller-managed Python API
-for the new draw-aligned downstream implementation. It accepts in-memory patient and Conway
-`DataFrame` inputs only, requires nonblank patient/encounter identifiers plus encounter and
-measurement ordering fields, and returns aggregate percentile summaries, aggregate Monte Carlo
-diagnostics, and a non-sensitive manifest. It accepts no paths, writes no files, is not a rebuild or
-promotion command, and is not staged to or callable from the Pages app. See
-[`docs/SPEC.md`](docs/SPEC.md) for the exact code contract.
-
-Seeded runs canonicalize patient clusters and Conway effect rows, so permuting either input table
-does not change results or reproducibility metadata. Custom patient identifier/order column roles
-must be nonblank, distinct, and separate from fixed PaCO2/subgroup fields.
-
-`target_data_revision` must be a caller-managed, non-sensitive opaque token: 1-64 ASCII characters,
-starting with a letter or digit and otherwise limited to letters, digits, `.`, `_`, and `-`. The
-syntax rejects paths and free text but cannot establish that a token is free of identifiers; that
-remains the caller's responsibility.
-
-**Noncompliant synthetic development example:** this exercises the public API
-without restricted data. It deliberately uses only 25 draws and disables the
-independent-repeat stability gate; it is not a contract-grade run or validation
-of research results. From a locked Python environment in a disposable clone,
-use the public Conway table and synthetic in-memory rows only. It writes no
-files or network results. Success prints aggregate rows and a noncompliant
-contract status; missing dependencies or input-contract failures raise an
-exception. Do not treat the output as a research result.
-
-```python
-import pandas as pd
-
-from tcco2_accuracy.data import load_conway_studies
-from tcco2_accuracy.workflows.downstream import (
-    DownstreamWorkflowConfig,
-    run_downstream_analysis,
-)
-
-patient_data = pd.DataFrame(
-    [
-        {
-            "patient_id": f"synthetic-{group}-{number}",
-            "encounter_id": f"synthetic-encounter-{group}-{number}",
-            "encounter_order": 1,
-            "measurement_order": 1,
-            "paco2": 40.0 if number < 14 else 50.0,
-            "subgroup": group,
-        }
-        for group in ("pft", "ed_inp", "icu")
-        for number in range(20)
-    ]
-)
-result = run_downstream_analysis(
-    patient_data,
-    load_conway_studies(),
-    target_data_revision="synthetic-readme-v1",
-    config=DownstreamWorkflowConfig(
-        n_boot=25,
-        enforce_minimum_draws=False,
-        assess_stability=False,
-        require_stability=False,
-    ),
-)
-print(result.core.head())
-print(result.manifest["contract_compliance"])
-```
-
-The example is intentionally marked noncompliant because it uses 25 draws and disables the
-independent-repeat gate. A contract run begins with the default 10,000 draws and stability settings;
-if the MCSE gate fails, increase `n_boot` rather than trying additional seeds or widening the
-tolerance. Probabilities are returned on the 0-1 scale; prediction endpoints are in mmHg; likelihood
-ratios are unitless.
+The offline `tcco2_accuracy.workflows.downstream.run_downstream_analysis` API accepts caller-supplied data. Its legacy simulation, materialization and compliance rules are documented separately. [API contract](docs/SPEC.md) · [Complete synthetic example at its source revision](https://github.com/reblocke/tcco2-accuracy/blob/d491fbdff24d21d4eb13daa3501bc0fa18b8ae14/README.md#in-memory-downstream-implementation)
 
 ## Repository Layout
 

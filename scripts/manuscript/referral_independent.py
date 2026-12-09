@@ -8,13 +8,17 @@ from itertools import combinations, product
 from pathlib import Path
 
 import numpy as np
+import referral_inputs
 import referral_provenance
 import referral_quadrature
 from private_inputs import stage_private_directory
+from referral_inputs import numerical_holds as _holds
+from referral_inputs import validate_inputs as _validate_inputs
+from referral_quadrature import paired_difference as _quadrature
 from referral_report import CAPS, GROUPS, file_sha, limits, load_group, summarize
 
 from tcco2_accuracy.core import referral_tradeoffs
-from tcco2_accuracy.core.referral_policy import DISPLAY, display_policy, evaluate_policy
+from tcco2_accuracy.core.referral_policy import evaluate_policy
 from tcco2_accuracy.reporting import referral_tradeoffs as reporting
 
 ATOL = 3e-13  # Existing display-integral probability partition tolerance.
@@ -31,82 +35,6 @@ def _close(actual, expected):
 
 def _policy_id(negative, positive):
     return f"negative-{100 * negative:g}_positive-{100 * positive:g}"
-
-
-def _holds(lo, hi, negative, positive, cuts):
-    optimistic_low = display_policy(hi, lo, negative)[0]
-    optimistic_high = display_policy(hi, lo, positive)[1]
-    return {
-        "negative": [
-            int(k)
-            for i, k in enumerate(DISPLAY)
-            if cuts[0] < k <= optimistic_low and lo[i] <= negative < hi[i]
-        ],
-        "positive": [
-            int(k)
-            for i, k in enumerate(DISPLAY)
-            if optimistic_high <= k < cuts[1] and lo[i] < 1 - positive <= hi[i]
-        ],
-    }
-
-
-def _validate_inputs(joint, coarse, q, lo, hi, entry, reference):
-    if (
-        joint.ndim != 4
-        or joint.shape[0] != 4
-        or joint.shape[-2:] != (2, 83)
-        or coarse.shape != joint.shape
-    ):
-        raise ValueError("Expected paired four-chain, two-class, 83-bin arrays")
-    if not np.isfinite(q).all() or np.any(q < lo) or np.any(q > hi):
-        raise ValueError("Risk certificate must contain finite enclosed risks")
-    for array in (joint, coarse):
-        if not np.isfinite(array).all() or array.min() < 0:
-            raise ValueError("Expected finite nonnegative joint masses")
-        _close(array.sum(axis=(-1, -2)), 1)
-    sources = entry["sources"]
-    paired_keys = ("theta", "prior", "manifest", "selection", "per_chain")
-    for key in paired_keys:
-        if sources["32"]["inputs"][key] != sources["64"]["inputs"][key]:
-            raise ValueError("Quadrature caches do not use common inputs and draws")
-    for order in (32, 64):
-        if (
-            sources[str(order)]["inputs"]["order"] != order
-            or sources[str(order)]["inputs"]["per_chain"] != joint.shape[1]
-        ):
-            raise ValueError("Draw receipt shape or quadrature order differs")
-    if reference["source_certificate"] != entry["output"]:
-        raise ValueError("Equal-policy reference differs from the risk certificate")
-
-
-def _quadrature(extra, avoided, coarse_extra, coarse_avoided):
-    fine = reporting.summarize_ratio(extra, avoided)
-    coarse = reporting.summarize_ratio(coarse_extra, coarse_avoided)
-    fine_expected = fine["ratio_of_expected_counts"]
-    coarse_expected = coarse["ratio_of_expected_counts"]
-    expected_counts_match = fine_expected["status"] == coarse_expected["status"] and (
-        fine_expected["status"] != "finite"
-        or f"{fine_expected['value']:.1f}" == f"{coarse_expected['value']:.1f}"
-    )
-    both = (avoided > 0) & (coarse_avoided > 0)
-    difference = abs(extra[both] / avoided[both] - coarse_extra[both] / coarse_avoided[both])
-    return {
-        "max_draw_extra_referrals_difference_per_100": float(100 * abs(extra - coarse_extra).max()),
-        "max_draw_errors_avoided_difference_per_100": float(
-            100 * abs(avoided - coarse_avoided).max()
-        ),
-        "max_draw_ratio_difference": float(difference.max()) if difference.size else None,
-        "coarse_ratio": coarse,
-        "printed_summaries_match": (
-            expected_counts_match
-            and reporting.ratio_text(fine) == reporting.ratio_text(coarse)
-            and reporting.interval(reporting.rate_summary(extra)["median_cri"])
-            == reporting.interval(reporting.rate_summary(coarse_extra)["median_cri"])
-            and reporting.interval(reporting.rate_summary(avoided)["median_cri"])
-            == reporting.interval(reporting.rate_summary(coarse_avoided)["median_cri"])
-            and fine["draw_counts"] == coarse["draw_counts"]
-        ),
-    }
 
 
 def evaluate_group(cache, reference_folder, group, entry):
@@ -321,6 +249,7 @@ def _write_results(cache, reference, output, synthetic):
                 Path(referral_tradeoffs.__file__),
                 Path(reporting.__file__),
                 Path(__file__).with_name("referral_report.py"),
+                Path(referral_inputs.__file__),
                 Path(referral_provenance.__file__),
                 Path(referral_quadrature.__file__),
             )

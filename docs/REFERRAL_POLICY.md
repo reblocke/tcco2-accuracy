@@ -1,6 +1,8 @@
 # Two-step classification of arterial PaCO₂ ≥45 mmHg
 
-Each policy either refers a testing occasion for an ABG or classifies it from TcCO₂ alone. A percentage policy sets the maximum modeled chance of a wrong call at each display it classifies. Missed hypercapnia and false positives occur among those definitive calls. The fixed display rule refers readings of 40–50 mmHg and readings outside 20–100 mmHg. Counts are modeled per 100 eligible, patient-weighted testing occasions. Actual ABG use and new arterial punctures were unmeasured. [Device-policy figures and tables](../works-in-progress/README.md#evidence-and-questions-for-review)
+The current manuscript compares seven strategies on the same rounded-display joint law. The pooled figure follows equal wrong-call caps from ABG for all through 15%, with separate markers for two fixed referral intervals. The reflex policy comparison is exploratory. Table S4 retains the two 10% to 5% directional comparisons at a fixed opposite cap of 5%. The dated sections below specify the numerical method and historical extensions. [Active reporting contract](../ANALYSIS_SPEC.md) · [Historical policies](../archive/README.md)
+
+Each policy either refers a testing occasion for an ABG or classifies it from TcCO₂ alone. A percentage policy sets the maximum modeled chance of a wrong call at each display it classifies. The fixed rules refer displays of 40–50 or 35–55 mmHg, inclusive. Every policy refers both off-grid tails. Model counts are per 100 eligible, patient-weighted testing occasions. Actual ABG use and new arterial punctures were unmeasured. [Historical device-policy figures and tables](../works-in-progress/README.md#evidence-and-questions-for-review)
 
 ## Post hoc specification, November 24, 2026
 

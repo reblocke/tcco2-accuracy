@@ -15,6 +15,10 @@ keeps command-facing orchestration entry points.
 Tests live under `tests/core/`, `tests/contracts/`, `tests/workflows/`, and
 `tests/e2e/`. Fixtures remain under `tests/fixtures/`.
 
+## Manuscript workflow
+
+The repository-root `analysis/` package verifies cached scientific inputs, selects the active policies and builds private figures, tables and their manifest. Pure model calculations live under `src/tcco2_accuracy/core/`. The [reproduction guide](../REPRODUCE.md) distinguishes the public fixture, empirical manuscript build and separate release commands.
+
 ## Static App
 The app under `web/` is static HTML/CSS/JS. It uses:
 - `web/assets/js/lookup.js` for exact conditional row selection and the variance display.
@@ -23,7 +27,7 @@ The app under `web/` is static HTML/CSS/JS. It uses:
 - `web/assets/data/` for generated staged public models and comparison data.
 - `web/assets/py/` for generated staged Python source copied from an explicit allowlist.
 
-The homepage initially plots the signed density from the verified setting kernel. Both calculators use the same distribution chart renderer. In the advanced calculator, the agreement chart shows signed disagreement and the zero reference. Its conditional chart presents the empirical posterior masses computed by `tcco2_accuracy.pages_prediction.conditional` in the worker. Its compressed, setting-specific kernel and uploaded prior provide all numerical inputs. The previous bootstrap contract is retained for offline clients.
+The homepage displays approved conditional summary rows and rounded fixed-grid plotting coordinates. The advanced calculator uses uploaded priors and a setting-specific public kernel in the Python worker. The research page also explains signed disagreement for a future paired observation.
 
 ## Staging
 `scripts/stage_web_python.py` copies only the browser-required Python allowlist
@@ -33,16 +37,11 @@ which records the bundle checksum and staged assets. The page pins the upload sc
 be edited by hand.
 
 Staged assets:
-- `models/pages/summary.json` and the four public NPZ disagreement kernels
+- The approved conditional lookup, rounded prediction plots, synthetic lookup, agreement summary and four public NPZ disagreement kernels
 - Python source files required by the browser contract
 
 ## Data Strategy
-The browser default path uses repo-shipped agreement assets only and displays signed future-setting
-disagreement. It does not require the restricted in-silico `.dta`, stage a PaCO2 prior, or fetch one.
-Prior weighting is upload-only and remains client-side. Offline workflows may use an explicitly
-authorized `.dta` only with outputs under `.pytest_tmp/`, `.tmp/`, or an explicitly approved
-external private workspace. Normalized restricted-derived weights are governed like exact counts
-because they may reconstruct the source distribution. See `docs/data_release_contract.json`.
+The default conditional predictions come from the checksum-approved four-setting TriNetX summary lookup. Exact priors and full curves stay private. The advanced route processes uploaded priors client-side. Approved offline outputs belong in `.pytest_tmp/`, `.tmp/` or an explicitly approved external private workspace. Normalized restricted-derived weights can reconstruct the source distribution. [Release contract](data_release_contract.json)
 
 ## Privacy Boundary
 The app has no backend, telemetry, persistence, or PHI-bearing URL state.

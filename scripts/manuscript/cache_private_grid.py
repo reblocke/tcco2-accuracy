@@ -13,6 +13,8 @@ import numpy as np
 from private_inputs import digest, private_destination, read_prior, require_digest
 from scipy.special import roots_hermitenorm
 
+from tcco2_accuracy.core.future_setting import PARAMETERS
+
 DRAWS = {"all": 16384000, "icu": 8192000, "ed_inp": 32768000, "pft": 65536000}
 
 
@@ -20,12 +22,26 @@ def load(path):
     return json.loads(path.read_bytes())
 
 
-def inputs(run, setting):
+def qualified_diagnostics(diagnostics):
+    if not isinstance(diagnostics, dict) or set(diagnostics) != set(PARAMETERS):
+        return False
+    for values in diagnostics.values():
+        if not isinstance(values, dict):
+            return False
+        r_hat, bulk, tail = (values.get(k) for k in ("R_hat", "ESS_bulk", "ESS_tail"))
+        if not all(type(v) in (float, int) and np.isfinite(v) for v in (r_hat, bulk, tail)):
+            return False
+        if not (0 < r_hat < 1.01 and min(bulk, tail) >= 400):
+            return False
+    return True
+
+
+def inputs(run, setting, *, load_sampler=load):
     root = run / "pft-accept099" if setting == "pft" else run
     n = DRAWS[setting]
     plan = load(root / "plan.json")
     path = root / "public-draws" / setting / f"draws-{n}"
-    receipt = load(path / "sampler.json")
+    receipt = load_sampler(path / "sampler.json")
     if not (
         receipt["sampler_pass"]
         and receipt["chains"] == 4
@@ -33,10 +49,7 @@ def inputs(run, setting):
         and receipt["retained_per_chain"] == n
         and receipt["divergences"] == 0
         and receipt["adapt_delta"] == (0.99 if setting == "pft" else 0.95)
-        and all(
-            d["R_hat"] < 1.01 and min(d["ESS_bulk"], d["ESS_tail"]) >= 400
-            for d in receipt["diagnostics"].values()
-        )
+        and qualified_diagnostics(receipt.get("diagnostics"))
     ):
         raise ValueError("Unqualified archived fit")
     require_digest(run.parent / (setting + "-weights.csv"), plan["models"][setting]["prior_sha256"])

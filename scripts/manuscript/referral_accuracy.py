@@ -8,9 +8,11 @@ from itertools import pairwise, product
 from pathlib import Path
 
 import numpy as np
+import referral_inputs
 import referral_weighted_frontier
 from private_inputs import require_digest, stage_private_directory
 from referral_independent import _validate_inputs
+from referral_inputs import equal_schedule, tolerance_knots
 from referral_provenance import checked_results, verify_inputs
 from referral_report import CAPS, GROUPS, file_sha, limits, load_group
 
@@ -78,7 +80,7 @@ def summarize_group(draws, group, entry, reference, independent, weighted=False)
     ):
         raise ValueError("Policy summaries belong to a different setting or certificate")
     # Verify the saved 1%–10% efficiency curve with its original equality convention.
-    knots = np.unique(np.r_[CAPS, np.maximum.accumulate(hi), np.maximum.accumulate(1 - lo[::-1])])
+    knots = tolerance_knots(lo, hi)
     original_knots = knots[(knots >= min(CAPS)) & (knots <= max(CAPS))]
     archived_efficiency = {}
     for knot, (percent, *interval) in zip(
@@ -90,13 +92,8 @@ def summarize_group(draws, group, entry, reference, independent, weighted=False)
 
     # The reference policy always uses ABG. A right limit at zero can qualify a
     # display with zero risk, so keep the reference separate from the tolerance knots.
-    schedule = {ABG_FOR_ALL_CUTS: []}
-    for knot in knots[(knots >= 0) & (knots < EXPLORATORY_CAP)]:
-        cuts = display_policy(lo, hi, np.nextafter(knot, np.inf))
-        schedule.setdefault(cuts, []).append(float(100 * knot))
-    exploratory_cuts = display_policy(lo, hi, EXPLORATORY_CAP)
+    schedule, exploratory_cuts = equal_schedule(lo, hi, knots, EXPLORATORY_CAP)
     exploratory_percent = 100 * EXPLORATORY_CAP
-    schedule.setdefault(exploratory_cuts, []).append(exploratory_percent)
 
     policies = {}
 
@@ -307,7 +304,11 @@ def _write_figures(cache, reference, independent, out, weighted, weighted_fronti
         },
         "producers": {
             str(p.relative_to(ROOT)): file_sha(p)
-            for p in (Path(__file__).resolve(), Path(exhibits.__file__))
+            for p in (
+                Path(__file__).resolve(),
+                Path(exhibits.__file__),
+                Path(referral_inputs.__file__),
+            )
         },
         "outputs": {p.name: file_sha(p) for p in sorted(out.iterdir())},
     }

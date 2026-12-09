@@ -351,15 +351,185 @@ def test_detached_checkout_scans_candidate_ancestry_without_unrelated_scratch_re
     assert _HISTORY_CHECK_MODULE.public_history_violations(repo, contract) == []
 
 
-def test_current_tracked_files_respect_lookup_approval():
+def test_current_tracked_files_respect_export_approval():
     contract = _contract()
     assert [
-        name
+        (name, rule)
         for name in _tracked_existing_files()
-        if _HISTORY_CHECK_MODULE.conditional_lookup_violation(
-            name, (ROOT / name).read_bytes(), contract
+        if (
+            rule := _HISTORY_CHECK_MODULE.public_export_rule(
+                name, (ROOT / name).read_bytes(), contract
+            )
         )
     ] == []
+
+
+def test_renamed_manuscript_exports_are_detected_before_and_after_deletion(tmp_path):
+    # Invented values only. A filename or a user-edited source label is not approval.
+    repo = tmp_path
+    _git_in_repo(repo, "init", "-q", "--initial-branch", "main")
+    _git_in_repo(repo, "config", "user.email", "test@example.invalid")
+    _git_in_repo(repo, "config", "user.name", "Release Contract Test")
+    (repo / "manuscript").mkdir()
+    grid = "manuscript/grid.backup"
+    policies = "manuscript/results"
+    statistics = "manuscript/summary.json"
+    safe = "manuscript/description.json"
+    (repo / grid).write_text(
+        '\ufeff"p_ge45_cri_high",setting,tc_mmhg,p_ge45_cri_low,source_kind\n'
+        "0.75,invented,46,0.25,synthetic\n"
+    )
+    point = dict(
+        cuts=[30, 60], places={}, referral=[20] * 3, efficiency=[80] * 3, FN=[1] * 3, FP=[2] * 3
+    )
+    (repo / policies).write_text(
+        json.dumps(
+            {
+                "nested": [
+                    {
+                        "all": {
+                            "policies": {"5%": point},
+                            "curve": [],
+                            "comparisons": [],
+                            "source_kind": "empirical",
+                        }
+                    }
+                ]
+            }
+        )
+    )
+    (repo / statistics).write_text(
+        json.dumps(
+            {
+                "simultaneous_paco2_at_tc47": [],
+                "pooled_equal_5_percent": point,
+                "paired_pooled_changes": [],
+                "source_kind": "synthetic",
+            }
+        )
+    )
+    (repo / safe).write_text(json.dumps({"description": list(point), "setting": "invented"}))
+    workbook = repo / "manuscript/predictions.xlsx"
+    with pd.ExcelWriter(workbook) as writer:
+        pd.DataFrame({"label": ["invented"]}).to_excel(writer, sheet_name="cover", index=False)
+        pd.read_csv(repo / grid).to_excel(writer, sheet_name="readings", index=False)
+    disguised = "manuscript/workbook.backup"
+    (repo / disguised).write_bytes(workbook.read_bytes())
+    manifest = "manuscript/run-receipt"
+    (repo / manifest).write_text(
+        json.dumps(
+            dict(
+                schema=1,
+                inputs={},
+                exhibit_sources={},
+                source_files={},
+                lock_sha256="invented",
+                outputs={},
+                revision="invented",
+            )
+        )
+    )
+    (repo / "manuscript/ordinary-manifest.json").write_text(
+        json.dumps({"inputs": {}, "outputs": {}})
+    )
+    panel_headers = [
+        [
+            "Population",
+            "Policy",
+            "On-grid TcCO₂ for ABG (mmHg, inclusive)",
+            "Receives ABG",
+            "ABGs potentially averted",
+            "Missed PaCO₂ ≥45",
+            "False-positive calls",
+        ],
+        [
+            "Call tightened",
+            "Extra ABGs per 100",
+            "Errors avoided per 100",
+            "Additional ABGs per error avoided (paired)",
+            "Ratio of posterior means",
+        ],
+    ]
+    table = dict(
+        title="Referral across settings and paired changes in pooled policies",
+        sections=[dict(title="Invented", columns=h, rows=[["1"] * len(h)]) for h in panel_headers],
+        notes="Invented",
+        source_kind="synthetic",
+    )
+    bundle = "manuscript/packet-copy"
+    single = "manuscript/single-table"
+    (repo / bundle).write_text(
+        json.dumps(
+            {key: table for key in ("table-1", "table-s1", "table-s2", "table-s3", "table-s4")}
+        )
+    )
+    (repo / single).write_text(json.dumps(table))
+    panels = ["manuscript/isolated-panel.json", "manuscript/paired-changes.tsv"]
+    (repo / panels[0]).write_text(json.dumps(table["sections"][0]))
+    (repo / panels[1]).write_text(
+        "\t".join(panel_headers[1]) + "\n" + "\t".join(["1"] * len(panel_headers[1]))
+    )
+    for i, header in enumerate(panel_headers):
+        path = f"manuscript/panel-{i}.backup"
+        panels.append(path)
+        (repo / path).write_text(
+            "\n".join(
+                "| " + " | ".join(row) + " |"
+                for row in (header, ["---"] * len(header), ["1"] * len(header))
+            )
+        )
+    ordinary = "| Heading | Value |\n| --- | --- |\n| Example | 1 |\n"
+    (repo / "manuscript/ordinary.md").write_text(
+        "# Transport and population sensitivity\n\n## Example\n\n" + ordinary
+    )
+    standalone = "manuscript/supplement.copy"
+    (repo / standalone).write_text(
+        "# Transport and population sensitivity\n\n"
+        "## Ordinary arterial code alone minus both primary codes, pooled differences\n\n"
+        + ordinary
+    )
+    _git_in_repo(repo, "add", "manuscript")
+    contract = _contract()
+    expected = {
+        grid: "private_manuscript_prediction",
+        policies: "private_manuscript_referral",
+        statistics: "private_manuscript_statistics",
+        "manuscript/predictions.xlsx": "private_manuscript_prediction",
+        disguised: "private_manuscript_prediction",
+        manifest: "private_manuscript_manifest",
+        **dict.fromkeys([bundle, single, standalone, *panels], "private_manuscript_table"),
+    }
+    assert {
+        name: rule
+        for name in _git_in_repo(repo, "ls-files").stdout.splitlines()
+        if (
+            rule := _HISTORY_CHECK_MODULE.public_export_rule(
+                name, (repo / name).read_bytes(), contract
+            )
+        )
+    } == expected
+    # A fixture exemption belongs only to the reviewed bytes at the reviewed path.
+    pinned = _contract()
+    content = (repo / grid).read_bytes()
+    pinned["synthetic_fixture_artifacts"][grid] = hashlib.sha256(content).hexdigest()
+    pinned["synthetic_fixture_schema_exemptions"][grid] = [expected[grid]]
+    check = _HISTORY_CHECK_MODULE.public_export_rule
+    assert check(grid, content, pinned) is None
+    payload = workbook.read_bytes()
+    pinned["synthetic_fixture_artifacts"][disguised] = hashlib.sha256(payload).hexdigest()
+    pinned["synthetic_fixture_schema_exemptions"][disguised] = [expected[disguised]]
+    assert check(disguised, payload, pinned) is None
+    assert check("unreviewed.backup", payload, pinned) == expected[disguised]
+    assert (
+        check("copy.csv", content, pinned) == check(grid, content + b"\n", pinned) == expected[grid]
+    )
+    _git_in_repo(repo, "commit", "-qm", "Invented manuscript exports")
+    _git_in_repo(repo, "rm", "-q", *expected)
+    _git_in_repo(repo, "commit", "-qm", "Retain only the description")
+    assert {
+        v.relative_path: v.rule_id
+        for v in _HISTORY_CHECK_MODULE.public_history_violations(repo, contract)
+    } == expected
 
 
 def test_history_hash_allowlist_is_exact_path_and_content() -> None:

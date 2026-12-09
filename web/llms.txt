@@ -9,6 +9,6 @@ Source and methods: https://github.com/reblocke/tcco2-accuracy
 
 The public calculator displays the approved summary lookup together with separate rounded fixed-grid drawing coordinates from `models/pages/prediction-plots.json`. The private source curves remain on the mini.
 
-Independent negative- and positive-call referral tolerances are evaluated only in an offline private workflow. They are not calculator controls. New results and manuscript candidates remain private for review. See https://github.com/reblocke/tcco2-accuracy/blob/main/docs/REFERRAL_POLICY.md.
-
-The manuscript exhibits show PaCO2 threshold probabilities and pointwise credible bands given an exact observed TcCO2, and four conditional classification proportions per reading. The whole-number device policies estimate ABG referrals per 100 eligible, patient-weighted testing occasions. Actual ABG use and arterial punctures were unmeasured. See https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/README.md.
+Use make manuscript for reviewed private inputs or make manuscript-smoke for the synthetic fixture. Figure 1 links posterior predictions for simultaneous PaCO2 to the 45 and 52 mmHg thresholds. Figure 2 and Table 1 compare modeled ABGs averted and errors for ABG-for-all, four equal wrong-call tolerances and fixed 40-50 and 35-55 mmHg reflex intervals. Actual ABG use is unmeasured. The full policy grid, threefold-weighted optimizations and coauthor Word recipes have separate historical replay routes.
+Scientific scope: https://github.com/reblocke/tcco2-accuracy/blob/main/ANALYSIS_SPEC.md
+Reproduction: https://github.com/reblocke/tcco2-accuracy/blob/main/REPRODUCE.md

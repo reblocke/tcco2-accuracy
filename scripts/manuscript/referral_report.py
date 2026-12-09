@@ -1,12 +1,13 @@
 """Evaluate frozen referral rules, independently check counts and write private review tables."""
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
 
 import numpy as np
+from private_inputs import digest
+from referral_inputs import CAPS, GROUPS, load_group
 
 from tcco2_accuracy.core.referral_policy import (
     DISPLAY,
@@ -15,13 +16,7 @@ from tcco2_accuracy.core.referral_policy import (
     evaluate_policy,
 )
 
-GROUPS = {
-    "all": "All settings",
-    "icu": "Critical Care Billing",
-    "ed_inp": "ED/noncritical inpatient",
-    "pft": "Ambulatory",
-}
-CAPS = (0.01, 0.05, 0.1)
+file_sha = digest
 
 
 def figure_counts(mean, cuts):
@@ -99,37 +94,6 @@ def class_bounds(joint, coarse):
         rad = 2 * batch.std(axis=0, ddof=1) / np.sqrt(len(batch)) + delta
         result.append((np.maximum(0, mean - rad), np.minimum(1, mean + rad)))
     return list(zip(*result, strict=True))
-
-
-def file_sha(p):
-    with p.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
-
-
-def load_group(cache, group, entry):
-    from referral_analysis import check_numerical_sources
-
-    if entry.get("precision_code") != file_sha(Path(__file__).with_name("referral_precision.py")):
-        raise ValueError("Rounded risk certificate has a different precision implementation")
-    path = cache / (group + "-bin-certificate.npz")
-    if file_sha(path) != entry["output"]:
-        raise ValueError("Rounded risk certificate digest differs")
-    with np.load(path) as cert:
-        n = int(cert["per_chain"])
-        q, lo, hi = [cert[k] for k in ("q", "lower", "upper")]
-        noise = {
-            "max_numerical_radius_pp": float(100 * np.maximum(q - lo, hi - q).max()),
-            "max_quadrature_change_pp": float(100 * cert["quadrature"].max()),
-        }
-    arrays = []
-    for order in (32, 64):
-        f = cache / f"{group}-{n}-{order}.npy"
-        receipt = entry["sources"][str(order)]
-        check_numerical_sources(receipt)
-        if file_sha(f) != receipt["output"]:
-            raise ValueError("Draw-level bin file differs from certificate source")
-        arrays.append(np.load(f, mmap_mode="r"))
-    return *arrays, q, lo, hi, noise
 
 
 def report(cache, output, caps=CAPS):
