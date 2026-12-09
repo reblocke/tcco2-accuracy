@@ -12,7 +12,7 @@ above 45 and 52 mmHg. Choose All settings, Critical Care Billing, ED/inpatient, 
 The reference population comprises patients who undergo arterial blood gas testing in TriNetX.
 
 - [Open the calculator](https://reblocke.github.io/tcco2-accuracy/)
-- [Compare results across readings and settings](https://reblocke.github.io/tcco2-accuracy/research.html#results-across-settings)
+- [Explore what a TcCO₂ of 47 mmHg tells us across settings](https://reblocke.github.io/tcco2-accuracy/research.html#results-across-settings)
 - [Read the methods](docs/WEB_APP.md) and [review the public data release](models/pages/conditional-release.json)
 
 The calculator is for research use. Individual prediction interval coverage and calibration of the probabilities of PaCO₂ ≥45 and ≥52 mmHg have not been tested in an independent cohort. Preliminary results were presented at ATS and CHEST in 2025. [Project scope](docs/DECISIONS.md#manuscript-scope-and-endpoint-inference-november-27-2026)
@@ -75,8 +75,9 @@ network access for the locked dependencies and browser CDNs. Run the following
 from the repository root. It creates a fresh temporary clone and keeps its
 virtual environment, dependency cache, and staged public web assets there;
 the source checkout is not staged. The server remains active until `Ctrl-C`.
-Open <http://127.0.0.1:8000> to enter a TcCO₂ reading. The research page contains
-the agreement table and the local prior tool. Check the setup output for dependency,
+Open <http://127.0.0.1:8000> to enter a TcCO₂ reading. The research page links
+a worked prediction to the overview across readings and includes the agreement
+table and local prior tool. Check the setup output for dependency,
 port, or browser download errors.
 
 ```bash

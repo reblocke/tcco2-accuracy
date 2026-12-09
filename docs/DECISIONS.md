@@ -294,3 +294,7 @@ The investigator chose shared expected ABG ceilings for the two weighted panels 
 Use Tipton–Shuster Equation 4.12 for all new frequentist agreement-limit intervals. Its conditional variance describes the DerSimonian–Laird estimator used in both pools. Equation 4.13 supplied the information approximation in the November reconstruction. Its four historical rows remain reproducible at commit `9211aec4b4278fd888e9c9c516b5aacfbe3676fe`. Stage current outputs for review and preserve the five approved release files.
 
 The chosen within-study target is the geometric variance center for the historical two-SD reference range. The predictive model integrates over the new setting and observation. Zero truncation, estimated precisions, omitted covariances and influential studies limit confidence calibration. R and Python reproduced the endpoint calculations. Clinical transport requires paired data in the intended settings. [Project scope](#manuscript-scope-and-endpoint-inference-november-27-2026)
+
+## December 9, 2026 — Research companion rendering
+
+Use native JavaScript and SVG for the research companion. Its linked views reuse the landing calculator’s verified release and distribution renderer. An isolated Svelte component would introduce a frontend build and another rendering lifecycle for this interaction. [Architecture and display contracts](WEB_APP.md#the-research-companion)

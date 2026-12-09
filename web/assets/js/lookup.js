@@ -1,3 +1,4 @@
+import { verifiedPublicAsset } from "./public-prediction.js";
 import { showDistribution, reportLabel, hasInterval, reportedWidth } from "./distribution.js";
 import { agreementIntervalTitle, showInterpretation } from "./prediction.js";
 const el = (id) => document.getElementById(id);
@@ -363,16 +364,7 @@ async function load(source, file) {
         }
         return;
       }
-      const reply = await fetch("assets/data/" + name);
-      if (!reply.ok) throw Error("Lookup unavailable. Retry loading it.");
-      const buf = await reply.arrayBuffer();
-      const hash = Array.from(
-        new Uint8Array(await crypto.subtle.digest("SHA-256", buf)),
-        (x) => x.toString(16).padStart(2, "0"),
-      ).join("");
-      if (hash !== hashes[name])
-        throw Error("Lookup revision mismatch. Reload the page.");
-      doc = JSON.parse(new TextDecoder().decode(buf));
+      doc = await verifiedPublicAsset(name, hashes[name]);
     }
     validate(doc, source);
     if (id !== revision) return;

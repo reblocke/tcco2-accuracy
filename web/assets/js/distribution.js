@@ -112,6 +112,7 @@ export function showDistribution(host, model, tailHost) {
   const forward = kind === "agreement",
     summary = kind === "summary";
   const conditional = !forward && !summary;
+  const likelihoodPanel = conditional && model.showLikelihood !== false;
   const smooth = dense || (model.display && x.length > 1);
   // The demo uses quarter-mmHg bins. Other smooth curves are already densities.
   const displayX = smooth && model.display ? model.display.x : x;
@@ -137,8 +138,10 @@ export function showDistribution(host, model, tailHost) {
     previous?.kind === kind && previous?.source === model.subtitle;
   let active = model.active ?? (sameView ? previous.active : 45);
   const openingRange = conditional ? (model.view ?? posteriorRange(x, mass)) : null;
-  let full = !conditional && sameView && previous.full;
-  let zoom = null;
+  // The comparison uses common axes across settings at a given reading.
+  const keepResearchView = conditional && model.compareSettings && previous?.researchReading === tc;
+  let full = (keepResearchView || (!conditional && sameView)) && previous.full;
+  let zoom = keepResearchView ? previous.zoom : null;
   const canZoom = !summary && x.length > 1;
   const thresholds = [...new Set([45, 52, active])];
   const tailLabel = (k, p, below = false) => {
@@ -152,8 +155,12 @@ export function showDistribution(host, model, tailHost) {
       i < 2 ? model.tails?.[i] : model.customProbability,
     ]),
   );
+  const qualifiedTail = (cutoff) => !model.compareSettings || (
+    probs.get(cutoff) != null && model.report.probabilities[thresholds.indexOf(cutoff)] != null
+  );
   const figure = html(host, "figure", undefined, "distribution");
   figure.classList.toggle("dense", Boolean(smooth));
+  figure.classList.toggle("research-distribution", Boolean(model.compareSettings));
   if (!tailHost) {
     const heading = html(figure, "div", undefined, "figure-head");
     html(heading, "h3", model.title);
@@ -190,7 +197,7 @@ export function showDistribution(host, model, tailHost) {
     for (const k of thresholds) {
       const b = html(band, "button", undefined, "tail-choice");
       b.type = "button";
-      b.disabled = Boolean(tailHost && summary);
+      b.disabled = Boolean(tailHost && summary) || !qualifiedTail(k);
       b.setAttribute("aria-label", "Highlight ≥" + k + " mmHg");
       html(b, "span", "PaCO₂ ≥" + k + " mmHg");
       const p = probs.get(k);
@@ -209,6 +216,7 @@ export function showDistribution(host, model, tailHost) {
       b.onclick = () => {
         active = k;
         paint();
+        model.onThresholdChange?.(k);
       };
       cards.set(k, b);
     }
@@ -299,7 +307,7 @@ export function showDistribution(host, model, tailHost) {
       right = width - (forward || summary || model.display ? 14 : 39);
     const top = 52,
       bottom = summary ? 82 : 190,
-      axis = conditional ? bottom + 108 : bottom,
+      axis = likelihoodPanel ? bottom + 108 : bottom,
       height = axis + 48;
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     const text = (x, y, str, anchor = "middle", cls = "") =>
@@ -353,10 +361,10 @@ export function showDistribution(host, model, tailHost) {
       forward || smooth
         ? plotted.reduce((m, p) => Math.max(m, p[1], p[2] ?? 0), 0)
         : shown.reduce((m, i) => Math.max(m, mass[i], prior[i]), 0);
-    const ymax =
+    const ymax = model.densityMax ?? (
       forward || smooth
         ? Math.max(0.001, Math.ceil(peak * 100) / 100)
-        : Math.min(1, Math.max(0.01, Math.ceil(peak * 20) / 20));
+        : Math.min(1, Math.max(0.01, Math.ceil(peak * 20) / 20)));
     const y = (v, max = ymax) => bottom - ((bottom - top) * v) / max;
     const visibleInterval = q && q[0] <= hi && q[2] >= lo;
     if (visibleInterval) {
@@ -421,21 +429,30 @@ export function showDistribution(host, model, tailHost) {
         "," +
         bottom +
         " Z";
-      shape(svg, "path", { d, class: cls });
+      return shape(svg, "path", { d, class: cls });
     }
     if (forward) {
       fillUnder(plotted, 1, "density-fill");
       shape(svg, "path", { d: trace(plotted, 1, y), class: "density-line" });
       if (lo <= 0 && hi >= 0) line(sx(0), top, sx(0), bottom, "zero-marker");
     } else if (smooth) {
-      if (active <= x.at(-1)) {
+      if (active <= x.at(-1) && qualifiedTail(active)) {
         const tail = segment(
           displayX,
           Math.max(lo, active),
           hi,
           posteriorDensity,
         );
-        fillUnder(tail, 1, "tail-area");
+        const area = fillUnder(tail, 1, "tail-area");
+        if (area && model.compareSettings) {
+          const id = host.id + "-tail-hatch";
+          const pattern = shape(shape(svg, "defs", {}), "pattern", {
+            id, width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(38)",
+          });
+          shape(pattern, "rect", { width: 7, height: 7, fill: "#f7e0c8" });
+          shape(pattern, "line", { x1: 0, x2: 0, y1: 0, y2: 7, stroke: "#a25c31", "stroke-width": 2 });
+          area.style.fill = "url(#" + id + ")";
+        }
       }
       shape(svg, "path", { d: trace(plotted, 1, y), class: "prior-line" });
       shape(svg, "path", { d: trace(plotted, 2, y), class: "posterior-line" });
@@ -464,11 +481,12 @@ export function showDistribution(host, model, tailHost) {
           class: "prior-dot",
         });
     }
-    if (conditional) {
+    if (likelihoodPanel) {
       text(
         left,
         bottom + 27,
-        model.view ? "Relative likelihood of the reading" : model.display
+        model.compareSettings ? "Relative likelihood of the reading (unitless)"
+          : model.view ? "Relative likelihood of the reading" : model.display
           ? "Relative likelihood at observed values"
           : "Relative likelihood",
         "start",
@@ -633,7 +651,10 @@ export function showDistribution(host, model, tailHost) {
         " mmHg · " +
         (forward
           ? "Density " + value(density[selectedIndex]) + " per mmHg"
-          : model.view ? "Posterior " + value(posteriorDensity[selectedIndex]) + " · Prior " + value(priorDensity[selectedIndex]) + " per mmHg · Relative likelihood " + (likelihood == null ? "outside verified grid" : value(likelihood))
+          : model.view ? "Posterior " + value(posteriorDensity[selectedIndex]) +
+            " · Prior " + value(priorDensity[selectedIndex]) + " per mmHg" +
+            (likelihoodPanel ? " · Relative likelihood " +
+              (likelihood == null ? "outside verified grid" : value(likelihood)) : "")
           : (model.display
               ? "Observed value · Posterior mass "
               : "Posterior ") +
@@ -767,6 +788,10 @@ export function showDistribution(host, model, tailHost) {
     observer,
     kind,
     source: model.subtitle,
+    researchReading: model.compareSettings ? tc : undefined,
+    get zoom() {
+      return zoom;
+    },
     get active() {
       return active;
     },

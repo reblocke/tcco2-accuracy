@@ -194,9 +194,14 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     if label is None:
         raise ValueError(f"Unknown endpoint CI method: {method}")
     page = re.sub(r">Corrected legacy(?: \(Eq\. 4\.12\))?</th>", f">{label}</th>", page)
-    page = re.sub(
-        r"<tbody>.*?</tbody>", "<tbody>\n" + "\n".join(rows) + "\n</tbody>", page, flags=re.S
+    page, count = re.subn(
+        r'(<tbody id="agreement-rows">).*?(</tbody>)',
+        lambda match: match[1] + "\n" + "\n".join(rows) + "\n" + match[2],
+        page,
+        flags=re.S,
     )
+    if count != 1:
+        raise ValueError("Expected one agreement comparison table body")
     # Bind the initial table and calculator to the same revision, including on a cached page.
     display = {
         g: {
@@ -233,6 +238,7 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
         for name in assets
         if name.endswith("-lookup.json")
     }
+    hashes["prediction-plots.json"] = contract["approved_plot_sha256"]
     page = re.sub(
         r'(<script type="application/json" id="lookup-hashes">).*?(</script>)',
         lambda m: m[1] + json.dumps(hashes) + m[2],
@@ -275,7 +281,6 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
         raise ValueError("Expected exactly one upload calculator entrypoint")
     (web_dir / "research.html").write_text(page)
     primary = (repo_root / "web/index.html").read_text()
-    hashes["prediction-plots.json"] = contract["approved_plot_sha256"]
     primary = re.sub(r'(?<=id="lookup-hashes">).*?(?=</script>)', json.dumps(hashes), primary)
     (web_dir / "index.html").write_text(primary)
     manifest_path = web_dir / "assets" / "py" / "manifest.json"
