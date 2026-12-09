@@ -182,13 +182,13 @@ The [paired-study appraisal](works-in-progress/study-appraisal.csv) describes th
 
 The [manuscript threshold-risk figure](works-in-progress/classification-figure.png) uses those lookup probabilities at each exact TcCO₂. Its bands are pointwise credible intervals for each threshold probability. The [conditional classification bars](works-in-progress/classification-by-reading.png) give percentages among testing occasions with that exact reading. The ABG policies in the [review tables](works-in-progress/referral-tables.md) give outcomes per 100 eligible occasions, using rounded device displays.
 
-### Private independent-tolerance evaluation
+### Historical independent-tolerance grid and retained paired comparisons
 
 The additional [independent-tolerance workflow](docs/REFERRAL_POLICY.md#independent-call-tolerances-november-27-2026) produces one private report per setting, with nine policies and 18 paired comparisons. Equal-tolerance policies are references; these outputs do not change the approved public tables or calculator.
 
 | Field | Definition and units | Validation and missingness |
 | --- | --- | --- |
-| `negative_cap` | Maximum certified model-averaged probability of PaCO₂ ≥45 at a negative display; probability fraction | API: finite, strictly between 0 and 0.5; study grid: 0.01, 0.05, 0.10 |
+| `negative_cap` | Maximum certified model-averaged probability of PaCO₂ ≥45 at a negative display; probability fraction | API: finite, strictly between 0 and 0.5; historical independent grid: 0.01, 0.05, 0.10; exploratory equal-cap 0.15 |
 | `positive_cap` | Maximum certified model-averaged probability of PaCO₂ <45 at a positive display; probability fraction | Same range and grid; independent of `negative_cap` |
 | `extra_referrals_per_100` | Posterior mean and `[lower, median, upper]` 95% interval for newly referred occasions per 100 eligible patient-weighted occasions | Strict minus loose policy on common draws; nonnegative; includes only newly referred grid bins |
 | `avoided_errors_per_100` | Corresponding FN avoided when tightening the negative tolerance, or FP avoided when tightening the positive tolerance | Loose minus strict errors on common draws; between zero and extra referrals |
@@ -196,3 +196,8 @@ The additional [independent-tolerance workflow](docs/REFERRAL_POLICY.md#independ
 | `ratio_of_expected_counts` | Posterior-mean extra referrals divided by posterior-mean errors avoided; ABGs per error | Separate from the paired ratio and from ratios of marginal medians; null with explicit undefined/unbounded status when the denominator is zero |
 
 All report `median_cri` arrays use `[2.5th percentile, median, 97.5th percentile]`. Existing call-specific error rates and whole-strategy FNR/FPR are percentages; population call/error/referral counts are per 100 occasions. `draw_counts` counts posterior draws, not patients. Exact joint arrays, unrounded figure data, result JSON and candidate exhibits remain in approved private output locations.
+
+
+### Current manuscript packet
+
+`prediction.csv` has one row per setting and exact TcCO₂, unrounded conditional summaries, numerical brackets and display text. A blank credible endpoint indicates a numerical hold at that endpoint. In `referral.json`, `cuts` gives the last negative and first positive integer. The inclusive on-grid ABG interval is one above the first cutoff through one below the second. Each of `referral`, `efficiency`, `FN` and `FP` is a posterior [lower, median, upper] triple per 100 eligible occasions. Equal caps of 1%, 5%, 10% and 15% limit modeled wrong-call risk at a classified display. The fixed comparator keys are `fixed` for 40–50 and `fixed_35_55` for 35–55 mmHg. Both intervals include their endpoints and both off-grid tails trigger an ABG. `tables.json` supplies the human-readable cells. `manifest.json` identifies the source of each exhibit. For empirical runs, `inputs.model_inputs` contains fit-time model hashes and `inputs.replay_model_inputs` contains the hashes checked in the replay checkout. [Scientific contract](ANALYSIS_SPEC.md)

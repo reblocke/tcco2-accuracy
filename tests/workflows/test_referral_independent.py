@@ -401,6 +401,9 @@ def test_accuracy_figures_from_authenticated_draws(tmp_path, monkeypatch):
     invoke(builder, cache, reference, independent, figures, "--weighted", "--synthetic")
     receipt = json.loads((figures / "manifest.json").read_bytes())
     assert receipt["source_kind"] == "synthetic"
+    helper = "scripts/manuscript/referral_inputs.py"
+    parent = json.loads((independent / "manifest.json").read_bytes())
+    assert [m["producers"].get(helper) for m in (parent, receipt)] == [digest(ROOT / helper)] * 2
     for name, checksum in receipt["outputs"].items():
         assert digest(figures / name) == checksum
     for stem in (

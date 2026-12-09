@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.4.0",
+  "contract_version": "1.6.0",
   "manuscript_wip": {
     "reviewed": {
       "works-in-progress/arterial-distribution.png": [
@@ -289,6 +289,26 @@
     "scripts/run_all_workflows.py"
   ],
   "structured_schema_extensions": [".csv", ".tsv", ".xlsx"],
+  "private_manuscript_export_fields": {
+    "private_manuscript_prediction": ["tc_mmhg", "p_ge45_cri_low", "p_ge45_cri_high"],
+    "private_manuscript_referral": ["cuts", "places", "referral", "efficiency", "FN", "FP"],
+    "private_manuscript_statistics": ["simultaneous_paco2_at_tc47", "pooled_equal_5_percent", "paired_pooled_changes"],
+    "private_manuscript_manifest": ["inputs", "exhibit_sources", "lock_sha256", "source_files", "outputs"],
+    "private_manuscript_table": ["table-1", "table-s1", "table-s2", "table-s3", "table-s4"]
+  },
+  "manuscript_table_signatures": {
+    "title_sections": {
+      "All settings referral policies": "ABG confirmation by whole-number TcCO₂ display",
+      "Eligible population and first-day weighting": "Ordered eligibility screens in the archived pooled population",
+      "Source studies and agreement": "Comparable new setting, one paired difference",
+      "Transport and population sensitivity": "Ordinary arterial code alone minus both primary codes, pooled differences",
+      "Referral across settings and paired changes in pooled policies": "ABG confirmation by whole-number TcCO₂ display"
+    },
+    "policy_panel_columns": [
+      ["On-grid TcCO₂ for ABG (mmHg, inclusive)", "ABGs potentially averted", "Missed PaCO₂ ≥45"],
+      ["Call tightened", "Extra ABGs per 100", "Additional ABGs per error avoided (paired)"]
+    ]
+  },
   "prohibited_tracked_extensions": [".xls"],
   "prohibited_structured_schemas": [
     {

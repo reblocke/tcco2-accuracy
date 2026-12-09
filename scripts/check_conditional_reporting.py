@@ -19,8 +19,11 @@ def check():
         return qualify(a, p, p if coarse is None else np.array(coarse), [45, 52], [batches])
 
     for value, tails in [(45, [1, 0]), (52, [1, 1])]:
-        q, p, _, _ = evaluate([value], [1])
+        q, p, report, _ = evaluate([value], [1])
         assert q == [value] * 3 and p == tails
+        assert [display_range(b, percent=True) for b in report["probabilities"]] == [
+            f"{100 * tail}%" for tail in tails
+        ]
     results.append("Inclusive thresholds and exact structural probabilities")
     q, _, report, _ = evaluate([40, 40.3, 50], [0.025, 0.5, 0.475], [0.001, -0.001, 0])
     assert q[0] == 40 and report["quantiles"][0] == [40, 40.3]

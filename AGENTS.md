@@ -6,6 +6,7 @@
 - The importable Python package is `tcco2_accuracy` under `src/`.
 
 ## Repo Map
+- `analysis/run.py` builds the two manuscript analyses. `ANALYSIS_SPEC.md` defines their estimands and exhibits. `REPRODUCE.md` gives the empirical and synthetic commands. `archive/README.md` indexes historical readers and replays.
 - `src/tcco2_accuracy/core/` - pure numerical/statistical code and input validation; no filesystem, web, artifact, or test dependencies.
 - `src/tcco2_accuracy/reporting/` - reviewer/manuscript table, figure-data, and snippet builders.
 - `src/tcco2_accuracy/workflows/` - workflow entry points and command-facing orchestration wrappers.
@@ -22,6 +23,8 @@
 - `.agents/skills/` - focused local workflows for recurring agent tasks.
 
 ## Commands
+- Manuscript smoke: `make manuscript-smoke`
+- Empirical manuscript exhibits: `make manuscript CONFIG=/approved/private/config.json OUT=/approved/private/empty-directory`
 - Install locked environment: `uv sync --locked`
 - Stage browser assets: `make stage-web`
 - Python tests: `make test`

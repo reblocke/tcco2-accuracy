@@ -23,6 +23,23 @@ def display_range(bounds, *, percent=False):
     return text + ("%" if percent else "")
 
 
+def threshold_probability(estimate, mask, *, radius=0.0):
+    """Return the probability and its numerical bounds on positive-weight support.
+
+    A missing radius holds a nonstructural estimate. Only one-sided support
+    warrants an exact zero or one, even if a computed tail rounds to an endpoint.
+    """
+    if mask.all() or not mask.any():
+        value = float(mask.all())
+        return value, [value, value]
+    if radius is None:
+        return None, None
+    value = float(np.clip(estimate, 0, 1))
+    lower = min(max(0.0, value - radius), np.nextafter(1.0, 0.0))
+    upper = max(min(1.0, value + radius), np.nextafter(0.0, 1.0))
+    return value, [float(lower), float(upper)]
+
+
 def qualify(a, mass, coarse, thresholds, batches, *, interpolation_error=0.0):
     """Batches contain fine-order joint masses on the common all-draw evidence scale."""
     masks = np.asarray([a >= k for k in thresholds])
@@ -58,17 +75,8 @@ def qualify(a, mass, coarse, thresholds, batches, *, interpolation_error=0.0):
     tails, bounds = [], []
     for i, (mask, value) in enumerate(zip(masks, p, strict=True)):
         j = len(a) + i
-        value = float(np.clip(value, 0, 1))
-        if mask.all() or not mask.any():
-            value = float(mask.all())
-            bound = [value, value]
-        elif radius[j] <= 0.001 and delta[j] <= 0.0001:
-            bound = [
-                min(max(0.0, value - radius[j]), np.nextafter(1.0, 0.0)),
-                max(min(1.0, value + radius[j]), np.nextafter(0.0, 1.0)),
-            ]
-        else:
-            value = bound = None
+        qualified_radius = radius[j] if radius[j] <= 0.001 and delta[j] <= 0.0001 else None
+        value, bound = threshold_probability(value, mask, radius=qualified_radius)
         tails.append(value)
-        bounds.append([float(v) for v in bound] if bound is not None else None)
+        bounds.append(bound)
     return q, tails, dict(quantiles=brackets, probabilities=bounds), se[len(a) :]

@@ -1,5 +1,7 @@
 # TcCO2 Accuracy — Validation Targets
 
+The manuscript acceptance path uses the signed exact-reading mixture and independent rounded-bin CDF fixture, then compares the empirical grid, qualified bands, named cutoffs and operating characteristics with the reviewed releases on the controlled host. The workflow test checks the ordered cutoff sequence drawn in both referral panels and the threshold lines drawn in all four prediction panels. At both quadrature orders, widening the fixed interval from 40–50 to 35–55 must add exactly the referrals at displays 35–39 and 51–55 on every draw. The paired count oracle retains its original floating-point tolerance and displayed-precision checks. [Commands and inputs](../REPRODUCE.md#verification)
+
 ## Test selection and repeatable evidence
 - Prefer E2E tests for complex features. Keep an isolated check only when its assertions detect a
   meaningful failure that the E2E assertions miss, and remove redundant smoke, shape, signature,

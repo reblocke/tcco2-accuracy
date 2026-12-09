@@ -40,6 +40,12 @@ permission, or retention fields remain visibly `HUMAN REVIEW REQUIRED`.
   tables, and their staged Pages copies are prohibited by the current-tree contract.
 - CSV, TSV, and XLSX schemas are inspected across the tracked tree. Legacy binary `.xls` is rejected
   by loaders and prohibited from tracking because the locked environment cannot inspect it reliably.
+- The full-precision prediction grid, referral results, exhibit tables, statistics and run manifest
+  stay in private storage. The tracked-tree and public-history checks inspect delimited headers,
+  each XLSX worksheet, JSON structures and rendered manuscript tables, including renamed copies.
+  Each of the two policy panels in Table S4 also has a recognizable column header.
+  A synthetic fixture using one of these schemas
+  requires its exact public path, SHA-256 and rule-specific exemption in the release contract.
 - The clearly synthetic prior fixture is narrowly exempted from the prior-weight schema and
   SHA-256 locked; changing its authored contents fails the release contract.
 - Restricted-derived outputs may be written only under `.pytest_tmp/`, `.tmp/`, or an explicitly

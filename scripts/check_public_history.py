@@ -21,8 +21,10 @@ import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
 from io import BytesIO, StringIO
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
+from zipfile import BadZipFile, ZipFile
 
 import pandas as pd
 
@@ -210,6 +212,133 @@ def conditional_lookup_violation(
     )
 
 
+def _json_objects(node):
+    if isinstance(node, dict):
+        yield node
+        children = node.values()
+    elif isinstance(node, list):
+        children = node
+    else:
+        return
+    for child in children:
+        if isinstance(child, (dict, list)):
+            yield from _json_objects(child)
+
+
+def _xlsx_content(content: bytes) -> bool:
+    if not content.startswith(b"PK"):
+        return False
+    try:
+        with ZipFile(BytesIO(content)) as archive:
+            return "xl/workbook.xml" in archive.namelist()
+    except BadZipFile:
+        return False
+
+
+def _named_table(title, sections, signatures):
+    if not isinstance(title, str) or title not in signatures["title_sections"]:
+        return False
+    return signatures["title_sections"][title] in sections or "Fixture scope" in sections
+
+
+def _policy_panel(columns, signatures):
+    fields = {field.strip().lower() for field in columns if isinstance(field, str)}
+    return any(
+        all(key.lower() in fields for key in required)
+        for required in signatures["policy_panel_columns"]
+    )
+
+
+def _markdown_manuscript_table(data, signatures):
+    if b"|" not in data or b"---" not in data or b"\x00" in data[:8192]:
+        return False
+    try:
+        lines = data.decode("utf-8").splitlines()
+    except UnicodeDecodeError:
+        return False
+    sections = {line[3:].strip() for line in lines if line.startswith("## ")}
+    named = any(
+        _named_table(line[2:].removeprefix("Synthetic fixture · ").strip(), sections, signatures)
+        for line in lines
+        if line.startswith("# ")
+    )
+    for header, divider in pairwise(lines):
+        if not header.lstrip().startswith("|") or not re.fullmatch(
+            r"\s*\|(?:[ \t]*:?-{3,}:?[ \t]*\|)+\s*", divider
+        ):
+            continue
+        if named or _policy_panel(header.strip().strip("|").split("|"), signatures):
+            return True
+    return False
+
+
+def _column_rules(columns, schemas, tables):
+    for rule, required in schemas.items():
+        if all(key.lower() in columns for key in required):
+            yield rule
+    if _policy_panel(columns, tables):
+        yield "private_manuscript_table"
+
+
+def _manuscript_export_rules(relative_path, content, contract):
+    schemas = contract["private_manuscript_export_fields"]
+    tables = contract["manuscript_table_signatures"]
+    if Path(relative_path).suffix.lower() == ".xlsx" or _xlsx_content(content):
+        try:
+            sheets = _worksheet_columns(content)
+        except Exception:
+            yield "uninspectable_structured_file"
+            return
+        for _, columns in sheets:
+            yield from _column_rules(columns, schemas, tables)
+        return
+    data = content.removeprefix(b"\xef\xbb\xbf").lstrip()
+    if data.startswith((b"{", b"[")):
+        try:
+            document = json.loads(data)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return
+        for obj in _json_objects(document):
+            for rule, required in schemas.items():
+                if all(key in obj for key in required):
+                    yield rule
+            if "notes" in obj and isinstance(obj.get("sections"), list):
+                sections = [s.get("title") for s in obj["sections"] if isinstance(s, dict)]
+                if _named_table(obj.get("title"), sections, tables):
+                    yield "private_manuscript_table"
+            if (
+                isinstance(obj.get("columns"), list)
+                and isinstance(obj.get("rows"), list)
+                and _policy_panel(obj["columns"], tables)
+            ):
+                yield "private_manuscript_table"
+    else:
+        header = BytesIO(data).readline()
+        if b"," in header or b"\t" in header:
+            try:
+                delimiter = "\t" if b"\t" in header else ","
+                fields = next(csv.reader([header.decode("utf-8")], delimiter=delimiter))
+            except (UnicodeDecodeError, csv.Error):
+                return
+            columns = {field.strip().lower() for field in fields}
+            yield from _column_rules(columns, schemas, tables)
+        if _markdown_manuscript_table(data, tables):
+            yield "private_manuscript_table"
+
+
+def public_export_rule(relative_path: str, content: bytes, contract: dict[str, Any]) -> str | None:
+    """Recognize lookup and manuscript exports by content, independent of filename or source label."""
+    if conditional_lookup_violation(relative_path, content, contract):
+        return "unapproved_conditional_lookup"
+    exempt = set()
+    if relative_path in contract["synthetic_fixture_schema_exemptions"]:
+        exempt = _schema_exemptions(relative_path, hashlib.sha256(content).hexdigest(), contract)
+    for rule in _manuscript_export_rules(relative_path, content, contract):
+        if rule not in exempt:
+            return rule
+    return None
+
+
 def _blob_rule_ids(relative_path: str, content: bytes, contract: dict[str, Any]) -> list[str]:
     content_hash = hashlib.sha256(content).hexdigest()
     rules: list[str] = []
@@ -217,8 +346,8 @@ def _blob_rule_ids(relative_path: str, content: bytes, contract: dict[str, Any])
         package = contract["manuscript_wip"]
         if content_hash not in package["reviewed"].get(relative_path, []):
             rules.append("unreviewed_manuscript_asset")
-    if conditional_lookup_violation(relative_path, content, contract):
-        rules.append("unapproved_conditional_lookup")
+    if export_rule := public_export_rule(relative_path, content, contract):
+        rules.append(export_rule)
     allowlisted = _is_hash_allowlisted(relative_path, content_hash, contract)
     history = contract["history"]
     if not allowlisted:
@@ -284,6 +413,14 @@ def _schema_exemptions(
     return set(contract["synthetic_fixture_schema_exemptions"].get(relative_path, []))
 
 
+def _worksheet_columns(content: bytes) -> list[tuple[str, set[str]]]:
+    sheets = pd.read_excel(BytesIO(content), sheet_name=None, nrows=0)
+    return [
+        (str(sheet), {str(col).strip().lower() for col in frame.columns})
+        for sheet, frame in sheets.items()
+    ]
+
+
 def _structured_column_sets(relative_path: str, content: bytes) -> list[tuple[str, set[str]]]:
     suffix = Path(relative_path).suffix.lower()
     if suffix in {".csv", ".tsv"}:
@@ -293,11 +430,7 @@ def _structured_column_sets(relative_path: str, content: bytes) -> list[tuple[st
         columns = {column.strip().lower() for column in header}
         return [("table", columns)]
     if suffix == ".xlsx":
-        sheets = pd.read_excel(BytesIO(content), sheet_name=None, nrows=0)
-        return [
-            (str(sheet_name), {str(column).strip().lower() for column in frame.columns})
-            for sheet_name, frame in sheets.items()
-        ]
+        return _worksheet_columns(content)
     raise ValueError(f"Unsupported structured extension: {suffix}")
 
 

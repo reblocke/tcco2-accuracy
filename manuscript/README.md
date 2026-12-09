@@ -1,0 +1,15 @@
+# Manuscript exhibit crosswalk
+
+Original Research and its supplement are the full reporting format. The Short Report is a standalone alternative. Build the candidate exhibits in a fresh private directory before editing either manuscript. Each figure has a vector PDF and a 240 dpi PNG. Numerical source rows, display strings, qualifications and source digests accompany the packet. [Build instructions](../REPRODUCE.md)
+
+| Exhibit | Claim or comparison | Numerical source in the packet | Placement |
+| --- | --- | --- | --- |
+| Figure 1 | Median and central 95% posterior predictive interval for simultaneous PaCO₂ by exact TcCO₂ and setting. The 45 and 52 mmHg lines match the threshold probabilities below. | `prediction.csv`, including numerical brackets and separately qualified credible endpoints | Lead result in both manuscripts. Identify the fitted Conway agreement model and each setting’s fixed TriNetX arterial distribution. Use `statistics.json` for the 47 mmHg example. |
+| Figure 2 | Modeled ABGs averted versus missed cases and false-positive calls in All settings | `referral.json → all.curve` and `all.policies`, with inclusive display intervals and marginal credible intervals | Secondary result in both formats. The key pairs each tolerated risk of a wrong call with the displays that trigger an ABG. The fixed 40–50 and 35–55 rules have separate markers. |
+| Table 1 | Seven pooled strategies, their reflex ABG intervals and the modeled consequences per 100 eligible occasions | `table-1.md`, `tables.json`, `referral.json → all.policies` | Main table in Original Research. Use the 5% row in the Short Report and retain the full table with the supplement if space is limited. |
+| Table S1 | Cohort eligibility, first-day flow, characteristics and arterial distributions | `table-s1.md`, authenticated cohort and reviewed aggregate tables | Supplement to both formats |
+| Table S2 | Adjudicated source membership and prediction for a comparable new pair. Separate historical two-SD endpoints and Eq. 4.12 confidence intervals | `table-s2.md`, fit summary and historical 75-row TSV | Supplement |
+| Table S3 | Changing agreement fit, sparse ambulatory evidence, arterial-code definition and encounter selection | `table-s3.md`, reviewed contrast and selection tables | Supplement |
+| Table S4 | The seven strategies in each of four populations, and extra ABGs per missed case or false-positive call avoided in the two pooled paired comparisons | `table-s4.md`, `referral.json`, `statistics.json` | Supplement. In either manuscript, a quoted ratio should identify the tightened cap, held cap and error. |
+
+Full-resolution empirical rows and candidate exhibits remain private. The dated coauthor copies preserve the earlier two figures, nine supplemental tables and four supplemental figures. Their editing history, references and comments remain with that packet. Selecting a submission format, integrating exhibits into author-edited text, checking disclosures, proofreading and coauthor approval are editorial steps. [Historical coauthor packet](../docs/MANUSCRIPT_OUTPUTS.md#rebuilding-the-private-coauthor-copies)
