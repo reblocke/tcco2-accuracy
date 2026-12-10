@@ -120,6 +120,18 @@ def _capture_research_companion(page, device):
     page.click("#explainer-reset")
 
 
+def _capture_released_reflex_policy(page, device):
+    """Capture the approved 5% policy through the ordinary, unmodified research page."""
+    section = page.locator("#reflex-abg")
+    section.locator("#policy-explorer > summary").click()
+    section.locator("#try-policy").click()
+    assert section.locator("#policy-strategy").input_value() == "cap_5"
+    assert section.locator("#policy-outcomes circle").count() == 4
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    section.screenshot(path=OUTPUT_DIR / f"{device}-pooled-reflex-abg-5pct.png")
+    section.locator("#policy-explorer > summary").click()
+
+
 def main() -> None:
     stage_web_python(ROOT)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -154,6 +166,7 @@ def main() -> None:
                 gray.evaluate("style => style.remove()")
                 page.goto(url + "/research.html")
                 _capture_research_companion(page, device)
+                _capture_released_reflex_policy(page, device)
                 page.locator("#lookup-tools > summary").click()
                 page.locator("#lookup-demo").click()
                 page.locator("#lookup-bounds").get_by_text("39 to 56 mmHg").wait_for()

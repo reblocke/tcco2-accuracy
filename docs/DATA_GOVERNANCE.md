@@ -48,11 +48,13 @@ permission, or retention fields remain visibly `HUMAN REVIEW REQUIRED`.
   requires its exact public path, SHA-256 and rule-specific exemption in the release contract.
 - The clearly synthetic prior fixture is narrowly exempted from the prior-weight schema and
   SHA-256 locked; changing its authored contents fails the release contract.
-- Restricted-derived outputs may be written only under `.pytest_tmp/`, `.tmp/`, or an explicitly
+- Unreleased restricted-derived outputs may be written only under `.pytest_tmp/`, `.tmp/`, or an explicitly
   approved external private workspace. An arbitrary directory elsewhere inside the repository is
   not an approved private destination.
 
 ## Browser and workflow rules
+
+- The December 9, 2026 policy release covers one All settings summary from manuscript Table 1. The public branch and draft PR may contain the approved bytes at `models/pages/pooled-reflex-abg.json` and the draft PR may show screenshots of the comparison. The Pages destination is `web/assets/data/pooled-reflex-abg.json`. The release record identifies the scientific source, complete-file SHA-256 and reader disclosure. The underlying empirical output, private verification records and raw traces stay local. [Policy release record](../models/pages/pooled-reflex-abg-release.json)
 
 - On November 17, 2026 the investigator explicitly approved publication of the four-setting summary lookup. The default observed-TcCO₂ lookup uses these approved TriNetX summaries. The whole-file checksum is pinned in `data_release_contract.json`; the public release receipt is `models/pages/conditional-release.json`. The synthetic example remains separately labeled. Private lookup files and uploaded binned priors are read locally. A separate checksum-approved display file contains smoothed densities derived from rounded cumulative probabilities at fixed edges. Exact weights and private chart files stay on the mini. The standalone [private chart](FUTURE_SETTING.md#private-distribution-preview) reads the private prior and posterior from a local JSON file in the approved workspace. Its chart JSON is ineligible for public promotion, even at the approved summary path with a matching digest. A posterior plotted on its full support together with the known likelihood can reveal the underlying prior. A public TriNetX lookup requires approval of the complete aggregate file for Pages, a pinned SHA-256 and a matching allowlist entry. The tracked tree and public branch/tag history admit that file only at the approved source path with the approved bytes. The history check also recognizes renamed TriNetX lookup documents. Reading and setting selection stay in browser memory.
 - Browser and Pages assets are staged with `make stage-web`; never hand-edit generated files under

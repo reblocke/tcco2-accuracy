@@ -20,6 +20,12 @@ the default public calculator reads the approved prediction summaries and separa
 The RData/count exporter rejects missing or blank study identifiers and non-integer observed
 counts even when `--no-strict` or `--allow-missing-counts` is selected.
 
+## Pooled reflex ABG summary
+
+`models/pages/pooled-reflex-abg.json` holds the seven All settings Table 1 policies for arterial PaCO₂ ≥45 mmHg. Each policy has an identifier and inclusive negative and positive runs of whole-number device displays. A null run means no display receives that direct call. Every other display refers for an ABG, including both off-grid tails.
+
+For each of `referrals`, `averted`, `misses` and `falsePositives`, a three-element array gives the lower pointwise 95% credible limit, posterior median and upper limit per 100 eligible, patient-weighted occasions with a usable TcCO₂. Decimal strings preserve the reported precision. A null limit means unavailable. [Source and release receipt](models/pages/pooled-reflex-abg-release.json)
+
 ## Conway Study Table Fields
 
 | Field | Definition | Validation |

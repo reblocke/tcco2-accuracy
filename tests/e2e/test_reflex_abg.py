@@ -1,5 +1,7 @@
 """Check policy calls, rounded outcomes and SVG projections through the public research route."""
 
+import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -43,35 +45,60 @@ def open_policy(page, *, touch=False):
         page.keyboard.press("Enter")
 
 
-def test_all_strategy_values_and_regions(page, policy_url):
-    document = synthetic_policy()
-    mock_policy(page, document=document)
-    requested = []
-    page.on("request", lambda request: requested.append(request.url))
-    page.goto(policy_url)
-    expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
-    assert not any(url.endswith(ASSET) for url in requested)
-    open_policy(page)
-    select = page.locator("#policy-strategy")
-    expect(select).to_have_value("abg_all")
-    expect(page.locator("#policy-view")).to_be_visible()
-    assert [url for url in requested if url.endswith(ASSET)] == [
-        policy_url.replace("research.html", "assets/data/" + ASSET)
-    ]
-    assert select.locator("option").evaluate_all("items => items.map(item => item.value)") == [
-        row["id"] for row in document["policies"]
-    ]
-    for row in document["policies"]:
-        select.select_option(row["id"])
-        for metric, label in METRIC_LABELS.items():
-            result = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
-            lower, median, upper = row["outcomes"][metric]
-            expect(result).to_contain_text(label)
-            value = result.locator(".policy-value").inner_text()
-            # All synthetic releases preserve at least one decimal place, including 0 and 100.
-            assert re.findall(r"(?<![\d.])\d+\.\d+(?![\d.])", value) == [median, lower, upper]
-        assert_strip(page, row)
-        assert_marks(page, row)
+def test_public_policy_release_on_pages_subpath(browser, policy_url):
+    # Read the approved artifact independently. The browser reaches the static site without routes.
+    published = (ROOT / "models/pages" / ASSET).read_bytes()
+    rows = json.loads(published)["policies"]
+    # The public screenshots from visual QA are the review evidence for this release.
+    # Keep response bodies out of replay archives; synthetic tests exercise the same UI with traces.
+    with browser.new_context() as context:
+        page = context.new_page()
+        requests = []
+        page.on("request", lambda request: requests.append((request.method, request.url)))
+        page.goto(policy_url)
+        expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
+        expect(page.locator("#policy-explorer > summary")).to_be_visible()
+        prediction_assets = {url.split("/")[-1] for _, url in requests if "/assets/data/" in url}
+        assert prediction_assets == {"conditional-lookup.json", "prediction-plots.json"}
+        page.fill("#explainer-reading", "65")
+        page.select_option("#explainer-setting", "pft")
+        assert not any(url.endswith(ASSET) for _, url in requests)
+
+        policy_asset_url = policy_url.replace("research.html", "assets/data/" + ASSET)
+        with page.expect_response(policy_asset_url) as result:
+            open_policy(page)
+        assert result.value.ok
+        assert hashlib.sha256(result.value.body()).digest() == hashlib.sha256(published).digest()
+        select = page.locator("#policy-strategy")
+        expect(select).to_have_value("abg_all")
+        expect(page.locator("#policy-view")).to_be_visible()
+        assert [request for request in requests if request[1].endswith(ASSET)] == [
+            ("GET", policy_asset_url)
+        ]
+        assert select.locator("option").evaluate_all("items => items.map(item => item.value)") == [
+            row["id"] for row in rows
+        ]
+        loaded = list(requests)
+        context.set_offline(True)
+        for row in rows:
+            select.select_option(row["id"])
+            for metric, label in METRIC_LABELS.items():
+                result = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
+                lower, median, upper = row["outcomes"][metric]
+                expect(result).to_contain_text(label)
+                numbers = re.findall(
+                    r"(?<![\d.])\d+(?:\.\d+)?(?![\d.])",
+                    result.locator(".policy-value").inner_text(),
+                )
+                assert numbers == [v for v in (median, lower, upper) if v is not None]
+            assert_strip(page, row)
+            assert_marks(page, row)
+        expect(page.locator("#explainer-reading")).to_have_value("65")
+        expect(page.locator("#explainer-setting")).to_have_value("pft")
+        policy_choice = select.input_value()
+        page.click("#explainer-reset")
+        expect(select).to_have_value(policy_choice)
+        assert requests == loaded
 
 
 def region_runs(row):
@@ -268,7 +295,9 @@ def test_policy_survives_bad_prediction_and_preserves_partial_intervals(page, po
 def test_static_exhibits_remain_available(browser, policy_url, javascript):
     with browser.new_context(java_script_enabled=javascript) as context:
         page = context.new_page()
-        mock_policy(page, pin_present=not javascript)
+        if javascript:
+            # Simulate a version of the public page without the policy release.
+            mock_policy(page, pin_present=False)
         requested = []
         page.on("request", lambda request: requested.append(request.url))
         page.goto(policy_url)
