@@ -31,6 +31,9 @@ import pandas as pd
 from tcco2_accuracy.workflows.conditional_lookup import validate_lookup
 
 ROOT = Path(__file__).resolve().parents[1]
+POLICY_SOURCE = "models/pages/pooled-reflex-abg.json"
+POLICY_STAGED = "web/assets/data/pooled-reflex-abg.json"
+POLICY_RECEIPT = "models/pages/pooled-reflex-abg-release.json"
 
 
 @dataclass(frozen=True)
@@ -299,6 +302,11 @@ def _manuscript_export_rules(relative_path, content, contract):
         except (UnicodeDecodeError, json.JSONDecodeError):
             return
         for obj in _json_objects(document):
+            if relative_path != POLICY_SOURCE and (
+                (obj.get("version") == "pooled_reflex_abg_v1" and "policies" in obj)
+                or {"id", "negative", "positive", "outcomes"} <= obj.keys()
+            ):
+                yield "unapproved_pooled_reflex_abg"
             for rule, required in schemas.items():
                 if all(key in obj for key in required):
                     yield rule
@@ -328,6 +336,20 @@ def _manuscript_export_rules(relative_path, content, contract):
 
 def public_export_rule(relative_path: str, content: bytes, contract: dict[str, Any]) -> str | None:
     """Recognize lookup and manuscript exports by content, independent of filename or source label."""
+    if relative_path == POLICY_STAGED:
+        return "unapproved_pooled_reflex_abg"  # Generated assets cannot be committed.
+    if relative_path in (POLICY_SOURCE, POLICY_RECEIPT):
+        release = contract.get("pooled_reflex_abg") or {}
+        digest_key = "sha256" if relative_path == POLICY_SOURCE else "receipt_sha256"
+        if (
+            release.get("source") != POLICY_SOURCE
+            or release.get("staged") != POLICY_STAGED
+            or release.get("receipt") != POLICY_RECEIPT
+            or release.get("version") != "pooled_reflex_abg_v1"
+            or POLICY_STAGED not in contract["pages_data_allowlist"]
+            or hashlib.sha256(content).hexdigest() != release.get(digest_key)
+        ):
+            return "unapproved_pooled_reflex_abg"
     if conditional_lookup_violation(relative_path, content, contract):
         return "unapproved_conditional_lookup"
     exempt = set()

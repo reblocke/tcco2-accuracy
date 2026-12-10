@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import zipfile
+from html import unescape
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,7 @@ from tcco2_accuracy.core.conway_meta import ENDPOINT_CI_METHOD
 from tcco2_accuracy.pages_prediction import GROUPS
 from tcco2_accuracy.workflows.conditional_lookup import validate_lookup
 
+POLICY_NAME = "pooled-reflex-abg.json"
 DEFAULT_DATA_ASSETS = {
     name: Path("models/pages") / name
     for name in (
@@ -56,6 +58,92 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _check_policy_row(row: dict, strategy: str) -> None:
+    if (
+        not isinstance(row, dict)
+        or set(row) != {"id", "negative", "positive", "outcomes"}
+        or row["id"] != strategy
+        or not isinstance(row["outcomes"], dict)
+        or set(row["outcomes"]) != {"referrals", "averted", "misses", "falsePositives"}
+    ):
+        raise ValueError("Unexpected fields in pooled policy export")
+
+    for side in ("negative", "positive"):
+        bounds = row[side]
+        if bounds is None:
+            continue
+        if (
+            not isinstance(bounds, list)
+            or len(bounds) != 2
+            or not all(type(end) is int for end in bounds)
+            or not 20 <= bounds[0] <= bounds[1] <= 100
+        ):
+            raise ValueError("Invalid pooled policy display endpoints")
+    for outcome in row["outcomes"].values():
+        if not isinstance(outcome, list) or len(outcome) != 3:
+            raise ValueError("Expected three pooled policy outcome summaries")
+        for value in outcome:
+            if value is not None and (
+                not isinstance(value, str)
+                or not re.fullmatch(r"(0|[1-9][0-9]{0,2})\.[0-9]{1,2}", value)
+                or float(value) > 100
+            ):
+                raise ValueError("Invalid pooled policy rate or reporting precision")
+        lower, median, upper = outcome
+        if (
+            median is None
+            or (lower is not None and float(lower) > float(median))
+            or (upper is not None and float(upper) < float(median))
+        ):
+            raise ValueError("Invalid pooled policy median or credible limits")
+
+
+def _verified_policy(repo: Path, release: dict, page: str) -> bytes:
+    """Validate the reviewed public export, its approval receipt and the displayed disclosure."""
+    if (
+        release["version"] != "pooled_reflex_abg_v1"
+        or release["source"] != f"models/pages/{POLICY_NAME}"
+        or release["staged"] != f"web/assets/data/{POLICY_NAME}"
+        or release["receipt"] != "models/pages/pooled-reflex-abg-release.json"
+    ):
+        raise ValueError("Unexpected pooled policy version or destination")
+    content = (repo / release["source"]).read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    if digest != release["sha256"]:
+        raise ValueError("Pooled policy bytes differ from release approval")
+    receipt_bytes = (repo / release["receipt"]).read_bytes()
+    if hashlib.sha256(receipt_bytes).hexdigest() != release["receipt_sha256"]:
+        raise ValueError("Pooled policy receipt bytes differ from release approval")
+    receipt = json.loads(receipt_bytes)
+    expected = {
+        "version": release["version"],
+        "repository_path": release["source"],
+        "staged_path": release["staged"],
+        "bytes": len(content),
+        "sha256": digest,
+    }
+    if any(receipt.get(k) != v for k, v in expected.items()) or not re.fullmatch(
+        r"[0-9a-f]{40}", receipt.get("source_revision", "")
+    ):
+        raise ValueError("Pooled policy receipt disagrees with the release")
+    panel = re.search(r'<div id="policy-view"[^>]*>(.*?)</details>', page, re.S)
+    disclosure = re.findall(r'<p class="note">([^<]*)</p>', panel[1]) if panel else []
+    if len(disclosure) != 1 or unescape(disclosure[0]) != receipt.get("disclosure"):
+        raise ValueError("Pooled policy disclosure differs from release approval")
+    doc = json.loads(content)
+    if set(doc) != {"version", "setting", "policies"} or (
+        doc["version"] != release["version"] or doc["setting"] != "all"
+    ):
+        raise ValueError("Invalid pooled policy export schema")
+    ids = ["abg_all", "cap_1", "cap_5", "cap_10", "cap_15", "fixed_40_50", "fixed_35_55"]
+    rows = doc["policies"]
+    if not isinstance(rows, list) or len(rows) != len(ids):
+        raise ValueError("Unexpected pooled policy strategies")
+    for row, strategy in zip(rows, ids, strict=True):
+        _check_policy_row(row, strategy)
+    return content
+
+
 def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     """Copy browser assets into web/ and return the staged manifest."""
 
@@ -91,10 +179,17 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     release_hash = contract["approved_conditional_lookup_sha256"]
     if release_hash is not None:
         assets["conditional-lookup.json"] = Path(contract["conditional_lookup_public_source"])
+    page = (repo_root / "web/research.html").read_text()
+    policy_release = contract.get("pooled_reflex_abg")
+    verified_exports = {}
+    if policy_release is not None:
+        verified_exports[POLICY_NAME] = _verified_policy(repo_root, policy_release, page)
+        assets[POLICY_NAME] = Path(policy_release["source"])
     if set(contract["pages_data_allowlist"]) != {f"web/assets/data/{name}" for name in assets}:
-        raise ValueError("Lookup approval and Pages allowlist disagree")
+        raise ValueError(
+            "Approved public assets, including pooled policy, disagree with Pages allowlist"
+        )
     summary = json.loads((repo_root / assets["summary.json"]).read_text())
-    verified_lookups = {}
     for filename, expected_source in (
         ("synthetic-lookup.json", "synthetic"),
         ("conditional-lookup.json", "trinetx"),
@@ -124,7 +219,7 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
         )
         if hashlib.sha256(content).hexdigest() != expected:
             raise ValueError("Lookup differs from the whole-file release approval")
-        verified_lookups[filename] = content
+        verified_exports[filename] = content
     plot_bytes = (repo_root / assets["prediction-plots.json"]).read_bytes()
     if hashlib.sha256(plot_bytes).hexdigest() != contract["approved_plot_sha256"]:
         raise ValueError("Public plot checksum mismatch")
@@ -135,8 +230,8 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
         source = repo_root / source_rel
         if not source.exists():
             raise FileNotFoundError(f"Required web data asset not found: {source}")
-        if asset_name in verified_lookups:
-            (data_dst / asset_name).write_bytes(verified_lookups[asset_name])
+        if asset_name in verified_exports:
+            (data_dst / asset_name).write_bytes(verified_exports[asset_name])
         else:
             shutil.copy2(source, data_dst / asset_name)
         staged_data.append(f"assets/data/{asset_name}")
@@ -183,7 +278,6 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
             interval = f"{pair['lower']:+.1f} to {pair['upper']:+.1f}".replace("-", "−")
             cells.append(f'<td data-label="{heading}">{interval}</td>')
         rows.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
-    page = (repo_root / "web/research.html").read_text()
     if len(endpoint_versions) != 1:
         raise ValueError("Agreement comparison mixes endpoint CI methods")
     method = endpoint_versions.pop()
@@ -194,9 +288,14 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     if label is None:
         raise ValueError(f"Unknown endpoint CI method: {method}")
     page = re.sub(r">Corrected legacy(?: \(Eq\. 4\.12\))?</th>", f">{label}</th>", page)
-    page = re.sub(
-        r"<tbody>.*?</tbody>", "<tbody>\n" + "\n".join(rows) + "\n</tbody>", page, flags=re.S
+    page, count = re.subn(
+        r'(<tbody id="agreement-rows">).*?(</tbody>)',
+        lambda match: match[1] + "\n" + "\n".join(rows) + "\n" + match[2],
+        page,
+        flags=re.S,
     )
+    if count != 1:
+        raise ValueError("Expected one agreement comparison table body")
     # Bind the initial table and calculator to the same revision, including on a cached page.
     display = {
         g: {
@@ -233,12 +332,19 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
         for name in assets
         if name.endswith("-lookup.json")
     }
-    page = re.sub(
+    hashes["prediction-plots.json"] = contract["approved_plot_sha256"]
+    research_hashes = dict(hashes)
+    if policy_release is not None:
+        research_hashes[POLICY_NAME] = policy_release["sha256"]
+    page, hash_blocks = re.subn(
         r'(<script type="application/json" id="lookup-hashes">).*?(</script>)',
-        lambda m: m[1] + json.dumps(hashes) + m[2],
+        lambda m: m[1] + json.dumps(research_hashes) + m[2],
         page,
         flags=re.S,
     )
+
+    if hash_blocks != 1:
+        raise ValueError("Expected one research page release hash block")
 
     py_files = sorted(
         str(path.relative_to(package_dst.parent)).replace("\\", "/")
@@ -275,7 +381,6 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
         raise ValueError("Expected exactly one upload calculator entrypoint")
     (web_dir / "research.html").write_text(page)
     primary = (repo_root / "web/index.html").read_text()
-    hashes["prediction-plots.json"] = contract["approved_plot_sha256"]
     primary = re.sub(r'(?<=id="lookup-hashes">).*?(?=</script>)', json.dumps(hashes), primary)
     (web_dir / "index.html").write_text(primary)
     manifest_path = web_dir / "assets" / "py" / "manifest.json"

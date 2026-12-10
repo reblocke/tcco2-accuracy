@@ -100,6 +100,38 @@ def _capture_private_preview(directory, browser, device, width, height):
             view.screenshot(path=directory / "desktop-47-zoom.png")
 
 
+def _capture_research_companion(page, device):
+    """Capture the three scientific comparisons at their actual interaction states."""
+    page.locator("#explainer-distribution .posterior-line").wait_for()
+    result = page.locator("#explainer-result")
+    assert "35 to 53 mmHg" in result.inner_text()
+    page.screenshot(path=OUTPUT_DIR / f"{device}-research.png")
+    section = page.locator("#prediction-example")
+    section.screenshot(path=OUTPUT_DIR / f"{device}-distribution.png")
+    page.locator("#explainer-tails").get_by_role("button", name="Highlight ≥52 mmHg").click()
+    page.select_option("#explainer-setting", "pft")
+    assert "37 to 52 mmHg" in result.inner_text()
+    section.screenshot(path=OUTPUT_DIR / f"{device}-ambulatory.png")
+    page.select_option("#explainer-setting", "ed_inp")
+    page.fill("#explainer-reading", "80")
+    assert "43 to 92 mmHg" in result.inner_text()
+    page.locator("#reading-overview").screenshot(path=OUTPUT_DIR / f"{device}-overview.png")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#explainer-reset")
+
+
+def _capture_released_reflex_policy(page, device):
+    """Capture the approved 5% policy through the ordinary, unmodified research page."""
+    section = page.locator("#reflex-abg")
+    section.locator("#policy-explorer > summary").click()
+    section.locator("#try-policy").click()
+    assert section.locator("#policy-strategy").input_value() == "cap_5"
+    assert section.locator("#policy-outcomes circle").count() == 4
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    section.screenshot(path=OUTPUT_DIR / f"{device}-pooled-reflex-abg-5pct.png")
+    section.locator("#policy-explorer > summary").click()
+
+
 def main() -> None:
     stage_web_python(ROOT)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -108,7 +140,7 @@ def main() -> None:
     private_preview = _synthetic_private_preview()
     measurements = []
     with _serve_web() as url, sync_playwright() as playwright:
-        for device, width, height in [("desktop", 1440, 950), ("mobile", 390, 900)]:
+        for device, width, height in [("desktop", 1280, 900), ("mobile", 375, 900)]:
             browser = playwright.chromium.launch()
             try:
                 page = browser.new_page(
@@ -133,7 +165,8 @@ def main() -> None:
                 view.screenshot(path=str(previews / f"{device}-opening-grayscale.png"))
                 gray.evaluate("style => style.remove()")
                 page.goto(url + "/research.html")
-                page.screenshot(path=str(OUTPUT_DIR / f"{device}-research.png"), full_page=True)
+                _capture_research_companion(page, device)
+                _capture_released_reflex_policy(page, device)
                 page.locator("#lookup-tools > summary").click()
                 page.locator("#lookup-demo").click()
                 page.locator("#lookup-bounds").get_by_text("39 to 56 mmHg").wait_for()

@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.6.0",
+  "contract_version": "1.7.0",
   "manuscript_wip": {
     "reviewed": {
       "works-in-progress/arterial-distribution.png": [
@@ -217,8 +217,17 @@
   "approved_conditional_lookup_sha256": "6de657bd14e5b0a2de471000b4abd692dc42eca9e601ac999c9114c67964bbaa",
   "synthetic_conditional_lookup_sha256": "ac6ea5b7d6b59954f0c937d7fadd1f423df9a490814daa02ee810185f40ffb06",
   "approved_plot_sha256": "aee88627d99014e490d086e6b0c975b9ef3a52bd06658b8942a1c4482897522a",
+  "pooled_reflex_abg": {
+    "version": "pooled_reflex_abg_v1",
+    "source": "models/pages/pooled-reflex-abg.json",
+    "staged": "web/assets/data/pooled-reflex-abg.json",
+    "sha256": "fc2a62a06f72851842799e8572fe56e1cb580e1721f1ecc81158ccbe2a086311",
+    "receipt": "models/pages/pooled-reflex-abg-release.json",
+    "receipt_sha256": "a725e505d1b852113d17838890cace772782dc93a4a18223ec1917d855da805f"
+  },
   "pages_data_allowlist": [
     "web/assets/data/prediction-plots.json",
+    "web/assets/data/pooled-reflex-abg.json",
     "web/assets/data/summary.json",
     "web/assets/data/synthetic-lookup.json",
     "web/assets/data/conditional-lookup.json",
