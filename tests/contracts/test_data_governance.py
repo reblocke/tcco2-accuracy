@@ -325,6 +325,45 @@ def test_private_lookup_in_ancestor_requires_exact_release_path_and_hash(
     assert violations() == {canonical, renamed}
 
 
+def test_public_policy_requires_approved_source_and_bytes_in_current_tree_and_history(tmp_path):
+    contract = _contract()
+    policy = contract["pooled_reflex_abg"]
+    approved = (ROOT / policy["source"]).read_bytes()
+    changed = json.loads(approved)
+    changed["policies"][0]["outcomes"]["misses"][1] = "4.27"
+    altered = json.dumps(changed).encode()
+    check = _HISTORY_CHECK_MODULE.public_export_rule
+    assert check(policy["source"], approved, contract) is None
+    assert check(policy["receipt"], (ROOT / policy["receipt"]).read_bytes(), contract) is None
+
+    rejected = {
+        policy["source"]: b"unrelated contents",
+        policy["receipt"]: b"unreviewed replacement receipt",
+        "renamed-policy.backup": approved,
+        "reformatted-policy": altered,
+        "unlabeled-row.backup": json.dumps(changed["policies"][0]).encode(),
+        policy["staged"]: approved,  # Generated Pages assets are never tracked.
+    }
+    for path, data in rejected.items():
+        assert check(path, data, contract) == "unapproved_pooled_reflex_abg"
+
+    _git_in_repo(tmp_path, "init", "-q", "--initial-branch", "main")
+    _git_in_repo(tmp_path, "config", "user.email", "test@example.invalid")
+    _git_in_repo(tmp_path, "config", "user.name", "Release Contract Test")
+    for path, data in rejected.items():
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    _git_in_repo(tmp_path, "add", ".")
+    _git_in_repo(tmp_path, "commit", "-qm", "Stage unsafe policy copies in temporary fixture")
+    _git_in_repo(tmp_path, "rm", "-qr", ".")
+    _git_in_repo(tmp_path, "commit", "-qm", "Remove the files")
+    actual = _HISTORY_CHECK_MODULE.public_history_violations(tmp_path, contract)
+    assert {v.relative_path for v in actual if v.rule_id == "unapproved_pooled_reflex_abg"} == set(
+        rejected
+    )
+
+
 def test_detached_checkout_scans_candidate_ancestry_without_unrelated_scratch_refs(tmp_path):
     repo = tmp_path
     _git_in_repo(repo, "init", "-q", "--initial-branch", "main")

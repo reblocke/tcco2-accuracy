@@ -13,6 +13,7 @@ The reference population comprises patients who undergo arterial blood gas testi
 
 - [Open the calculator](https://reblocke.github.io/tcco2-accuracy/)
 - [Explore what a TcCO₂ of 47 mmHg tells us across settings](https://reblocke.github.io/tcco2-accuracy/research.html#results-across-settings)
+- [Compare seven reflex ABG strategies in All settings](https://reblocke.github.io/tcco2-accuracy/research.html#reflex-abg)
 - [Read the methods](docs/WEB_APP.md) and [review the public data release](models/pages/conditional-release.json)
 
 The calculator is for research use. Individual prediction interval coverage and calibration of the probabilities of PaCO₂ ≥45 and ≥52 mmHg have not been tested in an independent cohort. Preliminary results were presented at ATS and CHEST in 2025. [Project scope](docs/DECISIONS.md#manuscript-scope-and-endpoint-inference-november-27-2026)

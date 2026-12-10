@@ -87,3 +87,7 @@ The [future-setting ledger](../models/future_setting/source_ledger.csv) derives 
 ## Approved public prediction summaries — November 17, 2026
 
 The investigator explicitly approved publishing the four-setting summary lookup on GitHub Pages. `models/pages/conditional-release.json` records the export provenance and `docs/data_release_contract.json` pins the approved bytes. The underlying population is the original TriNetX cohort over its full observation period, with equal patient weight split across eligible draws on the first testing day independently within each setting. The export contains quantiles, inclusive threshold probabilities and numerical brackets, not the exact prior, records or full curves. Those remain on the mini. This authorization covers the summary file and destination; it does not change access terms for the underlying data.
+
+## Approved pooled reflex ABG summary
+
+The December 9, 2026 release covers seven pooled reflex ABG strategies from the empirical manuscript analysis. The summary reproduces the inclusive device-display regions and the four modeled outcomes at Table 1 precision. The release record gives the producing revision, approved destinations, file checksum and disclosure. [Pooled policy provenance](../models/pages/pooled-reflex-abg-release.json)

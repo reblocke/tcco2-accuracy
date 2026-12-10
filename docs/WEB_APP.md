@@ -14,7 +14,13 @@ The companion uses native JavaScript and SVG. The existing chart already support
 
 The 324 approved integer rows and separate approved drawing coordinates pass through the same release checks as the calculator. A failed lookup withholds interactive estimates. A failed drawing check leaves the verified summary available. Rounded brackets and held estimates follow their individual reporting status. The reviewed figures remain available without JavaScript. The central prediction interval describes a simultaneous arterial value. A separate reviewed figure shows credible bands for the threshold probabilities. [Public release record](../models/pages/conditional-release.json) · [Reviewed exhibits and tables](../works-in-progress/README.md)
 
-The second question concerns modeled ABG use and residual errors under seven strategies applied to whole-number device displays. Rounded display bins and exact observed readings have different statistical definitions. The research page links the earlier reviewed policy exhibits. A pooled interactive comparison requires a separately authorized release. [Current policy analysis](../ANALYSIS_SPEC.md#modeled-implications-for-arterial-sampling) · [Proposed release](REFLEX_ABG_RELEASE_PROPOSAL.md)
+### Reflex ABG strategies
+
+Open the comparison in All settings. It starts with ABG for everyone. Select the 5% cap to see which whole-number device displays would trigger an ABG and which would receive a negative or positive call for arterial PaCO₂ ≥45 mmHg. The four outcomes give modeled referrals, ABGs potentially averted, missed arterial positives and false-positive calls per 100 eligible, patient-weighted testing occasions with a usable TcCO₂. The labeled points and lines show posterior medians and pointwise 95% credible intervals. [Manuscript analysis](../ANALYSIS_SPEC.md#modeled-implications-for-arterial-sampling)
+
+The seven strategies use rounded display bins. The reading, population and threshold controls in the prediction example apply only to that example. Opening the policy comparison loads one checksum-verified summary. If verification fails, the static explanation and links to earlier reviewed exhibits remain available. [Policy release record](../models/pages/pooled-reflex-abg-release.json)
+
+Run `make visual-qa` for desktop and mobile screenshots of the approved comparison. The browser tests also use invented outcomes to exercise unavailable limits and verification failures. Their screenshots are labeled synthetic.
 
 ## Local tools and agreement estimates
 

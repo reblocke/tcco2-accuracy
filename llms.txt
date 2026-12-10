@@ -42,6 +42,7 @@ App behavior:
 - Generated staged assets under web/assets/py/ and web/assets/data/ come from make stage-web and must not be edited by hand.
 - The in-memory downstream workflow is intentionally absent from the Pages Python staging allowlist and cannot be called by the browser app.
 - The homepage starts with a blank reading. The approved four-setting TriNetX lookup reports the median, central 95% prediction interval and inclusive ≥45/≥52 probabilities for integer TcCO2 readings 20–100 mmHg. The research companion at web/research.html#results-across-settings starts at 47 mmHg in All settings. Its arterial distribution and overview share the selected reading and setting. The reviewed figure, labeled synthetic example, local lookup and advanced prior-upload calculator remain available. Full curves and exact priors stay private. See docs/WEB_APP.md for the public display and docs/FUTURE_SETTING.md for the separate offline private chart.
+- The research companion at web/research.html#reflex-abg compares the seven All settings strategies for arterial PaCO2 >=45 mmHg. Selecting a strategy updates the whole-number device-display regions and four modeled outcomes per 100 eligible, patient-weighted testing occasions with usable TcCO2. The approved summary and its receipt are models/pages/pooled-reflex-abg.json and models/pages/pooled-reflex-abg-release.json.
 - The research agreement table uses the public source fits. The public lookup uses the extended posteriors recorded in models/pages/conditional-release.json.
 - Grouped parameters fail closed when a requested mapped group is missing; the public calculator uses the matched predictive kernel.
 
@@ -55,7 +56,7 @@ Current tracked public/reference data:
 Restricted or local-only data:
 - Data/in_silico_tcco2_db.dta and Data/In Silico TCCO2 Database.dta are restricted local PaCO2 source inputs.
 - Data/paco2_public_prior.csv, Data/paco2_prior_bins.csv, and restricted-derived artifact tables are prohibited from the current tracked tree. Normalized weights may reconstruct the exact source distribution even without a count column.
-- Restricted-derived output is allowed only under .pytest_tmp/, .tmp/, or an explicitly approved external private workspace.
+- Unreleased restricted-derived output belongs under .pytest_tmp/, .tmp/, or an explicitly approved external private workspace.
 - Complete docs/restricted_data_provenance.template.json before restricted-data use or release review; unresolved fields remain HUMAN REVIEW REQUIRED.
 - Internal drafts, editable poster decks, third-party article PDFs, RData source archives, local Stata .dta files, generated web assets, caches, and visual QA screenshots should not be committed.
 

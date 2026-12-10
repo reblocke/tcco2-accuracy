@@ -1,0 +1,13 @@
+{
+  "version": "pooled_reflex_abg_v1",
+  "approval_date": "2026-12-09",
+  "sha256": "fc2a62a06f72851842799e8572fe56e1cb580e1721f1ecc81158ccbe2a086311",
+  "bytes": 3679,
+  "repository_path": "models/pages/pooled-reflex-abg.json",
+  "staged_path": "web/assets/data/pooled-reflex-abg.json",
+  "source_revision": "f3c9cae965cbc91e5e5e8ba2f4d8594b22145989",
+  "source_result": "Empirical All settings policies in referral.json (all.policies), as reported in Table 1.",
+  "authorization": "Project release approval covers the exact pooled summary in the public repository and draft PR, screenshots of its display in the draft PR, and presentation of these bytes on GitHub Pages with the disclosure below.",
+  "verification": "All seven display policies and 28 outcome triplets matched the empirical manuscript packet and both renditions of Table 1 at reported precision. Checks included every integer display from 20 through 100, numerical holds and both off-grid regions.",
+  "disclosure": "These strategies use a whole-number device display. The model integrates over the readings that round to that display. Each strategy assumes a usable TcCO₂ and a timely, definitive ABG whenever it calls for referral. Outcomes are modeled per 100 eligible testing occasions. Actual ABG use, arterial punctures, calibration and clinical impact were unmeasured."
+}
