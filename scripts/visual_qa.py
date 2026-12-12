@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
-import os
 import socket
 import subprocess
 import sys
@@ -26,7 +25,8 @@ from tcco2_accuracy.workflows.private_preview_html import private_viewer_html  #
 
 OUTPUT_DIR = ROOT / ".pytest_tmp" / "visual-qa"
 SYNTHETIC_PRIOR_PATH = ROOT / "tests" / "fixtures" / "synthetic_paco2_prior.csv"
-COLD_START_TIMEOUT_MS = int(os.environ.get("TCCO2_COLD_START_TIMEOUT_MS", "90000"))
+# A fresh browser downloads Pyodide and its numerical packages on the first local-prior request.
+COLD_START_TIMEOUT_MS = 300_000
 
 
 def _synthetic_private_preview():
@@ -174,7 +174,7 @@ def main() -> None:
                 gray = page.add_style_tag(content=".workspace {filter: grayscale(1)}")
                 view.screenshot(path=str(previews / f"{device}-opening-grayscale.png"))
                 gray.evaluate("style => style.remove()")
-                page.goto(url)
+                page.goto(url, wait_until="domcontentloaded")
                 _capture_research_companion(page, device)
                 _capture_released_reflex_policy(page, device)
                 page.locator("#lookup-tools > summary").click()

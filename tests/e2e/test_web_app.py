@@ -208,9 +208,9 @@ def test_all_settings_against_offline(page, web_server):
         page.select_option("#subgroup", r["target_stratum"])
         page.fill("#tcco2", r["tcco2"])
         page.click("#calculate")
-        expect(page.locator("#estimate")).to_have_text(
-            f"{float(r['median']):g} mmHg", timeout=COLD_START_TIMEOUT_MS
-        )
+        expect(page.locator("#status")).to_be_empty(timeout=COLD_START_TIMEOUT_MS)
+        expect(page.locator("#error")).to_be_empty()
+        expect(page.locator("#estimate")).to_have_text(f"{float(r['median']):g} mmHg")
         expect(page.locator("#bounds")).to_have_text(
             f"{float(r['lower']):g} to {float(r['upper']):g} mmHg"
         )
@@ -301,7 +301,9 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     )
     page.locator("#prior-file").set_input_files(sheet)
     page.click("#calculate")
-    expect(page.locator("#probability")).to_have_text("100%", timeout=COLD_START_TIMEOUT_MS)
+    expect(page.locator("#status")).to_be_empty(timeout=COLD_START_TIMEOUT_MS)
+    expect(page.locator("#error")).to_be_empty()
+    expect(page.locator("#probability")).to_have_text("100%")
     expect(page.locator("#plot .tail-value")).to_have_text(["100%", "0%"])
     expect(page.locator("#plot .posterior-bar")).to_have_count(1)
     assert page.locator("#plot .likelihood-line").get_attribute("d").count("L") >= 20
