@@ -185,9 +185,16 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
   stale private priors, and checks lookup, plot, and policy bytes against the release contract.
 - Browser checks cover the four-stratum table without JavaScript, exact lookup selection, inclusive 45 and 52 mmHg tails, range and threshold highlighting, legacy lookup compatibility, input invalidation, client-side privacy, and Python-worker parity with twenty offline conditional reference cases.
 - The research companion tests cover linked readings and settings, partially held predictions,
-  and failed release checks. The reflex ABG tests cover loading the policy comparison with
-  the homepage, selecting a strategy, policy checksum and schema failures, and availability
-  of the prediction and policy views when the other view fails.
+  likelihood scaling across zoom ranges, the arterial reference density beside the prediction
+  interval, and failed release checks. Policy checks use invented display histograms to exercise
+  the seven rules across four settings, both off-grid bars, error hatching, marker movement and
+  independent failures of the policy and prediction assets. The staging checks reject extra
+  fields, unneeded error portions and mismatched release receipts before copying a histogram.
+- On the controlled host, compare the histogram candidate at both reviewed integration orders.
+  Check the 83 unrounded bins against 100 per setting, sum the classified and referred bins
+  against draw-level means for each strategy, and compare the four outcome triplets against
+  manuscript Tables 1 and S4. Monte Carlo variation in bar heights can cross the last displayed
+  hundredth. The public summaries retain the manuscript’s reporting precision.
 - After a Pages release, use the [live smoke test](DEPLOY_PAGES.md#verify-the-live-deployment)
   to check the deployed user paths and approved asset bytes. These checks establish software
   behavior. Independent prediction coverage, threshold calibration, and clinical impact remain unmeasured.

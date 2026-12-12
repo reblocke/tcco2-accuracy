@@ -43,7 +43,7 @@ def test_comparison_without_javascript(browser, web_server):
     expect(page.get_by_role("link", name="Cohort and example predictions")).to_be_visible()
     expect(page.locator("#lookup-tools")).not_to_have_attribute("open", "")
     page.locator("#comparison > summary").click()
-    rows = page.locator("tbody tr")
+    rows = page.locator("#agreement-rows tr")
     expect(rows).to_have_count(4)
     for i, group in enumerate(["main", "icu", "arf", "lft"]):
         row = json.loads((ROOT / "models/pages/summary.json").read_text())[group]
@@ -67,7 +67,7 @@ def test_public_trinetx_full_grid_and_release_boundary(page, web_server, width):
     page.goto(web_server)
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-overview")).to_be_visible()
-    expect(page.locator("#policy-strip")).to_be_visible()
+    expect(page.locator("#policy-outcomes")).to_be_visible()
     traffic = []
     page.on("request", lambda req: traffic.append((req.method, req.url)))
     page.get_by_role("link", name="Quick calculator", exact=True).click()
@@ -280,13 +280,14 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     page.context.on("request", lambda request: traffic.append((request.method, request.url)))
     page.goto(web_server + "research.html", wait_until="domcontentloaded")
     expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
-    expect(page.locator("#policy-strip")).to_be_visible()
+    expect(page.locator("#policy-outcomes")).to_be_visible()
+    contract = json.loads((ROOT / "docs/data_release_contract.json").read_bytes())
+    expected = {"conditional-lookup.json", "prediction-plots.json", "pooled-reflex-abg.json"}
+    if contract.get("reflex_abg_histograms"):
+        expect(page.locator("#policy-histogram")).to_be_visible()
+        expected.add("reflex-abg-histograms.json")
     public_files = {url.split("/")[-1] for _, url in traffic if "/assets/data/" in url}
-    assert public_files == {
-        "conditional-lookup.json",
-        "prediction-plots.json",
-        "pooled-reflex-abg.json",
-    }
+    assert public_files == expected
     initial_requests = len(traffic)
     page.locator("#advanced > summary").click()
     expect(page.locator("#bounds")).to_be_visible()

@@ -58,7 +58,11 @@ def checkout(tmp_path):
     shutil.copy(ROOT / "web/pyodide_worker.js", repo / "web")
     (repo / "web/assets/js").mkdir(parents=True)
     shutil.copy(ROOT / "web/assets/js/app.js", repo / "web/assets/js")
-    shutil.copy(ROOT / "docs/data_release_contract.json", repo / "docs")
+    contract = json.loads((ROOT / "docs/data_release_contract.json").read_bytes())
+    # Candidate fixtures can change the pooled bytes. Start without a histogram tied to them.
+    if hist := contract.pop("reflex_abg_histograms", None):
+        contract["pages_data_allowlist"].remove(hist["staged"])
+    (repo / "docs/data_release_contract.json").write_text(json.dumps(contract))
     shutil.copytree(ROOT / "models/pages", repo / "models/pages")
     return repo
 
@@ -193,3 +197,97 @@ def test_pooled_policy_nested_fields_remain_aggregate_after_repinning(
         with pytest.raises(ValueError, match="(?i)pooled policy"):
             stage_web_python(checkout, web_dir=site)
         assert not destination.exists()
+
+
+@pytest.mark.parametrize(
+    "defect",
+    [
+        None,
+        "bytes",
+        "receipt",
+        "pooled_hash",
+        "excess_precision",
+        "extra_field",
+        "wrong_denom",
+        "omitted_error",
+        "unneeded_error",
+        "overflow_error",
+        "cutoffs",
+    ],
+)
+def test_histogram_staging_requires_reviewed_masked_integer_bins(checkout, tmp_path, defect):
+    contract_file = checkout / "docs/data_release_contract.json"
+    contract = json.loads(contract_file.read_bytes())
+    pooled = contract["pooled_reflex_abg"]
+    rows = json.loads((checkout / pooled["source"]).read_bytes())["policies"]
+    name = "reflex-abg-histograms.json"
+    release = {
+        "version": "reflex_abg_histograms_v1",
+        "source": "models/pages/" + name,
+        "staged": "web/assets/data/" + name,
+        "receipt": "models/pages/reflex-abg-histograms-release.json",
+    }
+    # Invented, nearly uniform bars and zero errors. The public pooled rows supply valid ranges.
+    groups = {}
+    for key in ("all", "icu", "ed_inp", "pft"):
+        group = {"total": [160, *([120] * 82)]}
+        for field, side in (("missed", "negative"), ("falsePositive", "positive")):
+            group[field] = [
+                0 if any(r[side] and r[side][0] <= t <= r[side][1] for r in rows) else None
+                for t in range(19, 102)
+            ]
+        if key != "all":
+            group["policies"] = json.loads(json.dumps(rows))
+        groups[key] = group
+    doc = {
+        "version": release["version"],
+        "pooled_policy_sha256": pooled["sha256"],
+        "groups": groups,
+    }
+    group = groups["pft"]
+    if defect == "pooled_hash":
+        doc["pooled_policy_sha256"] = "0" * 64
+    elif defect == "excess_precision":
+        group["total"][1] = 120.01
+    elif defect == "extra_field":
+        group["unrounded"] = group["total"]
+    elif defect == "wrong_denom":
+        group["total"] = [20] * 83
+    elif defect == "omitted_error":
+        group["missed"][1] = None
+    elif defect == "unneeded_error":
+        group["missed"][81] = 0
+    elif defect == "overflow_error":
+        group["falsePositive"][-1] = 0
+    elif defect == "cutoffs":
+        group["policies"][0]["negative"] = [20, 21]
+    content = json.dumps(doc).encode()
+    digest = hashlib.sha256(content).hexdigest()
+    (checkout / release["source"]).write_bytes(content + (b" " if defect == "bytes" else b""))
+    receipt = json.loads((checkout / pooled["receipt"]).read_bytes())
+    receipt.update(
+        version=release["version"],
+        repository_path=release["source"],
+        staged_path=release["staged"],
+        sha256=digest,
+        bytes=len(content),
+    )
+    receipt_bytes = json.dumps(receipt).encode()
+    (checkout / release["receipt"]).write_bytes(receipt_bytes)
+    release.update(sha256=digest, receipt_sha256=hashlib.sha256(receipt_bytes).hexdigest())
+    if defect == "receipt":
+        release["receipt_sha256"] = "0" * 64
+    contract["reflex_abg_histograms"] = release
+    if release["staged"] not in contract["pages_data_allowlist"]:
+        contract["pages_data_allowlist"].append(release["staged"])
+    contract_file.write_text(json.dumps(contract))
+    site = tmp_path / "site"
+    if defect:
+        with pytest.raises(ValueError, match="(?i)(histogram|policy)"):
+            stage_web_python(checkout, web_dir=site)
+        assert not (site / "assets/data" / name).exists()
+    else:
+        stage_web_python(checkout, web_dir=site)
+        assert (site / "assets/data" / name).read_bytes() == content
+        assert digest in (site / "index.html").read_text()
+        assert digest not in (site / "calculator.html").read_text()

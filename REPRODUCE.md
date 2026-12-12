@@ -57,4 +57,17 @@ The controlled lean replay test creates a temporary directory under `.pytest_tmp
 
 Normal manuscript production uses previously qualified draws and caches. To recompute on authorized inputs with the original numerical implementation, use the recorded environment and the private fit, full-support and bin-integral commands. Requalification is required when a scientific input or implementation changes. The predecessor guide supplies the exact arguments for independent grid verification, draw selection, bin quadrature, the full factorial, the weighted frontiers and editorial replay. [Pinned reproduction commands](https://github.com/reblocke/tcco2-accuracy/blob/d491fbdff24d21d4eb13daa3501bc0fa18b8ae14/docs/MANUSCRIPT_OUTPUTS.md) · [Archive and dependency inventory](archive/README.md)
 
-The browser has separate inputs, staging and verification. `make stage-web` stages the approved summary lookup, drawing coordinates and public kernels. `make serve` serves the static app. [Pages guide](docs/WEB_APP.md)
+The browser has separate inputs, staging and verification. `make stage-web` stages the approved summary lookup, drawing coordinates, policy files and public kernels. `make serve` serves the static app. [Pages guide](docs/WEB_APP.md)
+
+## Prepare the policy histogram for release review
+
+On the controlled host, supply the reviewed referral cache, equal-policy reports, merged empirical manuscript packet and its independently recorded manifest SHA-256. Use an empty private directory for the candidate and its verification record.
+
+```sh
+uv run --locked --group manuscript python scripts/manuscript/export_policy_histograms.py \
+  --cache "$REFERRAL_CACHE" --reference "$EQUAL_REPORTS" \
+  --packet "$MANUSCRIPT_PACKET" --packet-sha256 "$REVIEWED_PACKET_SHA256" \
+  --out "$HISTOGRAM_REVIEW_DIR"
+```
+
+The exporter checks all four populations against both integration orders and Tables 1 and S4. Public staging requires approval of the exact candidate bytes. [Release fields](data_dictionary.md#rounded-tcco₂-display-histograms) · [Data governance](docs/DATA_GOVERNANCE.md)

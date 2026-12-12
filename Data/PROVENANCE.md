@@ -91,3 +91,7 @@ The investigator explicitly approved publishing the four-setting summary lookup 
 ## Approved pooled reflex ABG summary
 
 The December 9, 2026 release covers seven pooled reflex ABG strategies from the empirical manuscript analysis. The summary reproduces the inclusive device-display regions and the four modeled outcomes at Table 1 precision. The release record gives the producing revision, approved destinations, file checksum and disclosure. [Pooled policy provenance](../models/pages/pooled-reflex-abg-release.json)
+
+## Rounded policy histogram source
+
+The four histograms use the same patient-weighted populations, saved agreement draws and rounded-display intervals as the manuscript policies. The [exporter](../scripts/manuscript/export_policy_histograms.py) checks both integration orders against the reviewed cache, the pooled release and the empirical packet for Tables 1 and S4. It writes a candidate and verification record in private storage. The browser reads only the fields and files covered by the [release contract](../docs/data_release_contract.json).

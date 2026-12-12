@@ -5,6 +5,7 @@ import json
 import re
 
 ASSET = "pooled-reflex-abg.json"
+HISTOGRAM = "reflex-abg-histograms.json"
 METRICS = ("referrals", "averted", "misses", "falsePositives")
 # Negative and positive cutoffs are inclusive. No empirical outputs enter this fixture.
 STRATEGIES = (
@@ -49,11 +50,57 @@ def synthetic_policy():
     }
 
 
-def mock_policy(page, *, document=None, response_bytes=None, status=200, pin_present=True):
-    """Pin the fixture bytes on this page. Override the response to exercise failed verification."""
+def synthetic_histograms(pooled, pooled_sha256):
+    groups = {}
+    for offset, setting in enumerate(("all", "icu", "ed_inp", "pft")):
+        rows = pooled["policies"] if setting == "all" else synthetic_policy()["policies"]
+        if offset:
+            for row in rows:
+                if row["id"].startswith("cap_"):
+                    row["negative"][1] -= offset
+                    row["positive"][0] += offset
+            rows[2]["outcomes"]["misses"] = [f"0.{offset}2", f"0.{offset}4", f"0.{offset}6"]
+        totals = [70 + (index + offset * 7) % 9 * 5 + 3 * offset for index in range(83)]
+        quotient, remainder = divmod(10000 - sum(totals), len(totals))
+        totals = [total + quotient + (index < remainder) for index, total in enumerate(totals)]
+        group = {"total": totals}
+        for key, side, divisor in (("missed", "negative", 4), ("falsePositive", "positive", 5)):
+            group[key] = [
+                totals[i] // divisor
+                if any(row[side] and row[side][0] <= reading <= row[side][1] for row in rows)
+                else None
+                for i, reading in enumerate(range(19, 102))
+            ]
+        if offset:
+            group["policies"] = rows
+        groups[setting] = group
+    return {
+        "version": "reflex_abg_histograms_v1",
+        "pooled_policy_sha256": pooled_sha256,
+        "groups": groups,
+    }
+
+
+def mock_policy(
+    page,
+    *,
+    document=None,
+    response_bytes=None,
+    status=200,
+    pin_present=True,
+    histogram=False,
+    histogram_transform=None,
+    histogram_response=None,
+):
+    """Pin invented responses on this page and allow independent data failures."""
     document = synthetic_policy() if document is None else document
     payload = json.dumps(document, separators=(",", ":")).encode()
     digest = hashlib.sha256(payload).hexdigest()
+    if histogram:
+        histogram_document = synthetic_histograms(document, digest)
+        if histogram_transform:
+            histogram_transform(histogram_document)
+        histogram_payload = json.dumps(histogram_document, separators=(",", ":")).encode()
 
     def install_pin(route):
         response = route.fetch()
@@ -65,6 +112,10 @@ def mock_policy(page, *, document=None, response_bytes=None, status=200, pin_pre
                 hashes[ASSET] = digest
             else:
                 hashes.pop(ASSET, None)
+            if histogram:
+                hashes[HISTOGRAM] = hashlib.sha256(histogram_payload).hexdigest()
+            else:
+                hashes.pop(HISTOGRAM, None)
             return match[1] + json.dumps(hashes) + match[3]
 
         html, count = re.subn(
@@ -92,3 +143,13 @@ def mock_policy(page, *, document=None, response_bytes=None, status=200, pin_pre
             body=payload if response_bytes is None else response_bytes,
         ),
     )
+    if histogram:
+        page.route(
+            "**/assets/data/" + HISTOGRAM,
+            lambda route: route.fulfill(
+                content_type="application/json",
+                body=histogram_payload if histogram_response is None else histogram_response,
+            ),
+        )
+        return histogram_document
+    return None

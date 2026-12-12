@@ -364,6 +364,35 @@ def test_public_policy_requires_approved_source_and_bytes_in_current_tree_and_hi
     )
 
 
+def test_histogram_history_rejects_renamed_and_unapproved_display_exports(tmp_path):
+    contract = _contract()
+    contract.pop("reflex_abg_histograms", None)
+    wrapped = {"version": "reflex_abg_histograms_v1", "groups": {"all": {}}}
+    invented = {"total": [120], "missed": [None], "falsePositive": [3]}
+    paths = {
+        "models/pages/reflex-abg-histograms.json": b"unapproved",
+        "models/pages/reflex-abg-histograms-release.json": b"unreviewed",
+        "web/assets/data/reflex-abg-histograms.json": b"generated",
+        "outside.json": json.dumps(wrapped).encode(),
+        "rename.backup": json.dumps([invented]).encode(),
+    }
+    _git_in_repo(tmp_path, "init", "-q", "--initial-branch", "main")
+    _git_in_repo(tmp_path, "config", "user.email", "test@example.invalid")
+    _git_in_repo(tmp_path, "config", "user.name", "Release Contract Test")
+    for path, content in paths.items():
+        dest = tmp_path / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(content)
+    _git_in_repo(tmp_path, "add", ".")
+    _git_in_repo(tmp_path, "commit", "-qm", "Invented histogram copies")
+    _git_in_repo(tmp_path, "rm", "-qr", ".")
+    _git_in_repo(tmp_path, "commit", "-qm", "Remove copies")
+    actual = _HISTORY_CHECK_MODULE.public_history_violations(tmp_path, contract)
+    assert {(v.relative_path, v.rule_id) for v in actual} == {
+        (p, "unapproved_reflex_abg_histograms") for p in paths
+    }
+
+
 def test_detached_checkout_scans_candidate_ancestry_without_unrelated_scratch_refs(tmp_path):
     repo = tmp_path
     _git_in_repo(repo, "init", "-q", "--initial-branch", "main")

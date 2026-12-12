@@ -2,6 +2,7 @@
 
 import json
 import os
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,8 @@ ASSETS = SITE + "assets/data/"
 LOOKUP = "conditional-lookup.json"
 PLOTS = "prediction-plots.json"
 POLICY = "pooled-reflex-abg.json"
+HISTOGRAM = "reflex-abg-histograms.json"
+CONTRACT = APPROVED.parents[1] / "docs/data_release_contract.json"
 
 
 def check_asset(response, name):
@@ -40,18 +43,16 @@ def test_live_calculator_and_research_companion(page, width):
     all_settings = groups["all"]["rows"][47 - 20]["report"]
     ambulatory = groups["pft"]["rows"][47 - 20]["report"]
     policies = json.loads((APPROVED / POLICY).read_bytes())["policies"]
+    has_histogram = bool(json.loads(CONTRACT.read_bytes()).get("reflex_abg_histograms"))
     page.set_viewport_size({"width": width, "height": 900})
 
-    with (
-        page.expect_response(ASSETS + LOOKUP) as lookup_response,
-        page.expect_response(ASSETS + PLOTS) as plot_response,
-        page.expect_response(ASSETS + POLICY) as policy_response,
-    ):
+    names = [LOOKUP, PLOTS, POLICY] + ([HISTOGRAM] if has_histogram else [])
+    with ExitStack() as stack:
+        responses = {n: stack.enter_context(page.expect_response(ASSETS + n)) for n in names}
         response = page.goto(SITE, wait_until="domcontentloaded")
         assert response.ok
-    check_asset(lookup_response.value, LOOKUP)
-    check_asset(plot_response.value, PLOTS)
-    check_asset(policy_response.value, POLICY)
+    for name, response in responses.items():
+        check_asset(response.value, name)
     expect(page.get_by_role("heading", level=1)).to_have_text(
         "PaCO₂ prediction from observed TcCO₂"
     )
@@ -59,9 +60,23 @@ def test_live_calculator_and_research_companion(page, width):
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-interval")).to_have_text(interval(all_settings))
     expect(page.locator("#explainer-overview")).to_be_visible()
+    expect(page.locator("#policy-regions")).to_contain_text("39–60")
     page.locator("#explainer-setting").select_option("pft")
     expect(page.locator("#explainer-interval")).to_have_text(interval(ambulatory))
     expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
+    if has_histogram:
+        histograms = json.loads((APPROVED / HISTOGRAM).read_bytes())["groups"]
+        expected = next(r for r in histograms["pft"]["policies"] if r["id"] == "cap_5")
+        expect(page.locator("#policy-histogram rect[data-bin]")).to_have_count(83)
+        expect(page.locator("#policy-setting")).to_contain_text("Ambulatory")
+        neg, pos = expected["negative"], expected["positive"]
+        lo, hi = neg[1] + 1 if neg else 20, pos[0] - 1 if pos else 100
+        expect(page.locator("#policy-regions")).to_contain_text(f"{lo}–{hi}")
+        page.locator("#explainer-reading").fill("58")
+        expect(page.locator("#policy-histogram [data-selected-reading]")).to_have_attribute(
+            "data-selected-reading", "58"
+        )
+    page.locator("#explainer-setting").select_option("all")
 
     policy_url = SITE + "#reflex-abg"
     page.goto(policy_url)
@@ -102,4 +117,4 @@ def test_live_calculator_and_research_companion(page, width):
     legacy_url = SITE + "research.html#reflex-abg"
     page.goto(legacy_url)
     expect(page).to_have_url(legacy_url)
-    expect(page.locator("#policy-strip")).to_be_visible()
+    expect(page.locator("#policy-histogram" if has_histogram else "#policy-strip")).to_be_visible()

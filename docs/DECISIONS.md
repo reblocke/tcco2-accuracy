@@ -1,5 +1,11 @@
 # TcCO2 Accuracy — Decisions
 
+## Prediction and confirmatory ABGs in the research companion, December 12, 2026
+
+The companion overlays the arterial reference density, the likelihood scaled to unit area over its released grid, and the predicted density. The prediction overview repeats the reference density along its arterial axis. Both displays use the existing rounded coordinates.
+
+The policy comparison uses the prediction’s population and a separate rounded-display histogram. A bar’s height is the posterior mean per 100 eligible testing occasions. Its disposition and hatched error portion depend on the selected rule for PaCO₂ ≥45 mmHg. Policy outcomes use the manuscript medians and pointwise credible intervals. The two off-grid bins always refer. Only the per-bin totals and the error portions needed by the seven rules are eligible for exact-file release review. [Companion guide](WEB_APP.md#reflex-abg-strategies) · [Governance](DATA_GOVERNANCE.md)
+
 ## Reflex ABG comparators and linked arterial thresholds, December 8, 2026
 
 Figure 1 links the 45 and 52 mmHg arterial reference lines to their conditional probabilities. Figure 2 compares modeled ABGs averted against each type of classification error. Treat the reflex policy comparison as exploratory and pair each tolerated risk of a wrong call with the inclusive display interval that triggers an ABG. Add a fixed 35–55 mmHg comparator alongside 40–50 mmHg in the pooled figure and both policy tables. Both use the reviewed rounded-display draws and refer both off-grid tails. [Analysis specification](../ANALYSIS_SPEC.md#modeled-implications-for-arterial-sampling)

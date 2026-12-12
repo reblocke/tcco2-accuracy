@@ -79,7 +79,10 @@ function renderOverview() {
     "At TcCO₂ " + reading + " mmHg, median PaCO₂ is " + values.median +
     " (95% prediction interval " + values.interval + "). The probabilities of reaching 45 and 52 mmHg are " +
     risks[0] + " and " + risks[1] + ", respectively.";
-  updateOverview(rows, reading, threshold, label);
+  updateOverview(rows, reading, threshold, label, {
+    ...release.plots.groups[setting].reference,
+    max: release.plots.referenceMax,
+  });
 }
 
 function render() {
@@ -109,6 +112,9 @@ function render() {
   showDistribution(distribution, model, tails);
   describePrediction(model);
   renderOverview();
+  document.dispatchEvent(new CustomEvent("research-selection", {
+    detail: { setting, reading: valid ? reading : null },
+  }));
 }
 
 readingInput.addEventListener("input", () => {

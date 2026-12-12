@@ -225,6 +225,7 @@
     "receipt": "models/pages/pooled-reflex-abg-release.json",
     "receipt_sha256": "a725e505d1b852113d17838890cace772782dc93a4a18223ec1917d855da805f"
   },
+  "reflex_abg_histograms": null,
   "pages_data_allowlist": [
     "web/assets/data/prediction-plots.json",
     "web/assets/data/pooled-reflex-abg.json",

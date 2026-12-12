@@ -34,6 +34,9 @@ ROOT = Path(__file__).resolve().parents[1]
 POLICY_SOURCE = "models/pages/pooled-reflex-abg.json"
 POLICY_STAGED = "web/assets/data/pooled-reflex-abg.json"
 POLICY_RECEIPT = "models/pages/pooled-reflex-abg-release.json"
+HISTOGRAM_SOURCE = "models/pages/reflex-abg-histograms.json"
+HISTOGRAM_STAGED = "web/assets/data/reflex-abg-histograms.json"
+HISTOGRAM_RECEIPT = "models/pages/reflex-abg-histograms-release.json"
 
 
 @dataclass(frozen=True)
@@ -302,7 +305,15 @@ def _manuscript_export_rules(relative_path, content, contract):
         except (UnicodeDecodeError, json.JSONDecodeError):
             return
         for obj in _json_objects(document):
-            if relative_path != POLICY_SOURCE and (
+            if relative_path not in (HISTOGRAM_SOURCE, HISTOGRAM_RECEIPT) and (
+                (
+                    obj.get("version") == "reflex_abg_histograms_v1"
+                    and ("groups" in obj or "repository_path" in obj)
+                )
+                or {"total", "missed", "falsePositive"} <= obj.keys()
+            ):
+                yield "unapproved_reflex_abg_histograms"
+            if relative_path not in (POLICY_SOURCE, HISTOGRAM_SOURCE) and (
                 (obj.get("version") == "pooled_reflex_abg_v1" and "policies" in obj)
                 or {"id", "negative", "positive", "outcomes"} <= obj.keys()
             ):
@@ -336,20 +347,24 @@ def _manuscript_export_rules(relative_path, content, contract):
 
 def public_export_rule(relative_path: str, content: bytes, contract: dict[str, Any]) -> str | None:
     """Recognize lookup and manuscript exports by content, independent of filename or source label."""
-    if relative_path == POLICY_STAGED:
-        return "unapproved_pooled_reflex_abg"  # Generated assets cannot be committed.
-    if relative_path in (POLICY_SOURCE, POLICY_RECEIPT):
-        release = contract.get("pooled_reflex_abg") or {}
-        digest_key = "sha256" if relative_path == POLICY_SOURCE else "receipt_sha256"
-        if (
-            release.get("source") != POLICY_SOURCE
-            or release.get("staged") != POLICY_STAGED
-            or release.get("receipt") != POLICY_RECEIPT
-            or release.get("version") != "pooled_reflex_abg_v1"
-            or POLICY_STAGED not in contract["pages_data_allowlist"]
-            or hashlib.sha256(content).hexdigest() != release.get(digest_key)
-        ):
-            return "unapproved_pooled_reflex_abg"
+    for key, source, staged, receipt in (
+        ("pooled_reflex_abg", POLICY_SOURCE, POLICY_STAGED, POLICY_RECEIPT),
+        ("reflex_abg_histograms", HISTOGRAM_SOURCE, HISTOGRAM_STAGED, HISTOGRAM_RECEIPT),
+    ):
+        if relative_path == staged:
+            return f"unapproved_{key}"  # Generated assets cannot be committed.
+        if relative_path in (source, receipt):
+            release = contract.get(key) or {}
+            digest_key = "sha256" if relative_path == source else "receipt_sha256"
+            if (
+                release.get("source") != source
+                or release.get("staged") != staged
+                or release.get("receipt") != receipt
+                or release.get("version") != f"{key}_v1"
+                or staged not in contract["pages_data_allowlist"]
+                or hashlib.sha256(content).hexdigest() != release.get(digest_key)
+            ):
+                return f"unapproved_{key}"
     if conditional_lookup_violation(relative_path, content, contract):
         return "unapproved_conditional_lookup"
     exempt = set()

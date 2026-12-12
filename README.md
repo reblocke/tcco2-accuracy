@@ -12,7 +12,7 @@ above 45 and 52 mmHg. Choose All settings, Critical Care Billing, ED/inpatient, 
 The reference population comprises patients who undergo arterial blood gas testing in TriNetX.
 
 - [Compare predicted PaCO₂ across TcCO₂ readings and settings](https://reblocke.github.io/tcco2-accuracy/#results-across-settings)
-- [Compare seven reflex ABG strategies in All settings](https://reblocke.github.io/tcco2-accuracy/#reflex-abg)
+- [Compare seven strategies for confirmatory ABGs](https://reblocke.github.io/tcco2-accuracy/#reflex-abg)
 - [Open the Quick calculator with a blank reading](https://reblocke.github.io/tcco2-accuracy/calculator.html)
 - [Use the advanced calculator with a local prior](https://reblocke.github.io/tcco2-accuracy/#advanced)
 - [Read the methods](docs/WEB_APP.md) and [review the public data release](models/pages/conditional-release.json)
@@ -174,7 +174,7 @@ local-only or source-linked materials and are not part of the public branch tip.
 
 - Python remains the single source of truth for computation.
 - JavaScript handles controls, uploads, worker messaging, and plotting.
-- Enter a reading from 20 to 100 mmHg to see the median, 95% prediction interval for simultaneous PaCO₂ and probabilities at or above 45 and 52 mmHg. The chart compares the prior and posterior and shows the relative likelihood on an aligned axis.
+- Enter a reading from 20 to 100 mmHg to see the median, 95% prediction interval for simultaneous PaCO₂ and probabilities at or above 45 and 52 mmHg. The homepage overlays the reference distribution, the likelihood scaled to unit area, and the predicted distribution. The overview shows how predictions vary with the reading and which arterial values were common in the selected population.
 - The [research tools](https://reblocke.github.io/tcco2-accuracy/#advanced) include the local prior calculator. The [supplement](works-in-progress/supplement.docx) gives the historical agreement comparison.
 - Custom-study and bootstrap calculations are offline.
 - User-entered values and uploads remain in the browser. The app has no backend,

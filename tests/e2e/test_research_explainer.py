@@ -70,7 +70,7 @@ def observed_points(svg):
         if (Math.abs(closest-y) > 7) throw Error("Cannot locate the labeled horizontal grid line");
         return [parseFloat(n.textContent),closest];
       });
-      let yt = yTicks(ylabels);
+      const yt = yTicks(ylabels);
       function unscale(point, ticks) {
         if (ticks.length < 2) throw Error("Cannot calibrate the visible axis");
         const [a,b] = ticks[0], [c,d] = ticks[ticks.length-1];
@@ -95,13 +95,19 @@ def observed_points(svg):
         const n = one(selector);
         return n ? data(n, Number(n.getAttribute("x1")),Number(n.getAttribute("y1")))[0] : null;
       }
-      if (panel) return {cursor:marker(".overview-cursor"), median:vertices(".overview-median"),
-        band:vertices(".overview-band"), p45:vertices(".overview-tail-45"),
-        p52:vertices(".overview-tail-52")};
+      if (panel) {
+        const reference = one(".overview-reference-density");
+        const axis = one(".overview-reference-axis");
+        const bounds = axis ? [axis.x1.baseVal.value, axis.x2.baseVal.value].map(x => unscale(
+          screen(axis, x, axis.y1.baseVal.value)[0], xt)) : null;
+        return {cursor:marker(".overview-cursor"), median:vertices(".overview-median"),
+          band:vertices(".overview-band"), p45:vertices(".overview-tail-45"),
+          p52:vertices(".overview-tail-52"), reference: reference ? vertices(".overview-reference-density") : [],
+          referenceBounds: bounds};
+      }
       const distribution = {xticks:xt, yticks:yt, prior:vertices(".prior-line"), posterior:vertices(".posterior-line"),
         tail:vertices(".tail-area"), median:marker(".median-marker"), cutoff:marker(".cut-marker"),
         limits:all(".interval-marker").map(n => data(n,n.x1.baseVal.value,n.y1.baseVal.value)[0])};
-      yt = yTicks(labels.filter(n => n.getAttribute("text-anchor") === "end").slice(3,5));
       distribution.likelihood = vertices(".likelihood-line");
       return distribution;
     }""")
@@ -129,10 +135,7 @@ def assert_density_geometry(svg, group, row, display, cutoff, reading=47):
         # rounding on each axis, so a steep density near the median stays testable on mobile.
         np.testing.assert_allclose(x, grid, atol=0.01, rtol=0)
         np.testing.assert_allclose(y, np.asarray(values) / 100000, atol=0.00003, rtol=0)
-    x, relative = np.array(drawn["likelihood"]).T
-    offset = group["offset_start"] + np.arange(len(group["relative"])) / 4
-    expected = np.interp(x - reading, offset, group["relative"]) / max(group["relative"])
-    np.testing.assert_allclose(relative, expected, atol=0.001, rtol=0)
+    assert_likelihood_geometry(drawn, group, reading)
     x, y = np.array(drawn["tail"]).T
     # The shaded boundary follows the released drawing vertices and closes at zero.
     # The separately released threshold probability is checked through its numerical readout.
@@ -143,6 +146,19 @@ def assert_density_geometry(svg, group, row, display, cutoff, reading=47):
     )
     np.testing.assert_allclose(x[-2:], [grid[-1], cutoff], atol=0.01, rtol=0)
     np.testing.assert_allclose(y[-2:], [0, 0], atol=0.00003, rtol=0)
+
+
+def assert_likelihood_geometry(drawn, group, reading):
+    x, density = np.array(drawn["likelihood"]).T
+    offset = group["offset_start"] + np.arange(len(group["relative"])) / 4
+    area = np.trapezoid(group["relative"], offset)
+    shifted = x - reading
+    # The path uses released quarter-mmHg nodes, with interpolated view endpoints.
+    # Check the positions before removing the 0.01-pixel serialization error.
+    nodes = offset[0] + np.round(4 * (shifted[1:-1] - offset[0])) / 4
+    np.testing.assert_allclose(shifted[1:-1], nodes, atol=0.012, rtol=0)
+    expected = np.interp(np.r_[shifted[0], nodes, shifted[-1]], offset, group["relative"]) / area
+    np.testing.assert_allclose(density, expected, atol=0.00004, rtol=0)
 
 
 def assert_summary(page, row):
@@ -156,11 +172,21 @@ def assert_summary(page, row):
         expect(button.locator(".tail-value")).to_have_text(display_range(p, percent=True))
 
 
-def assert_overview(page, rows, reading):
+def assert_overview(page, rows, reading, group, prior_peak):
     pressure = observed_points(page.locator(OVERVIEW + " svg[data-panel=pressure]"))
     risk = observed_points(page.locator(OVERVIEW + " svg[data-panel=probability]"))
     for panel in [pressure, risk]:
         assert panel["cursor"] == pytest.approx(reading, abs=0.05)
+    reference_x, reference_pressure = np.array(pressure["reference"]).T
+    reference_left, reference_right = pressure["referenceBounds"]
+    reference_grid = np.arange(1921) / 16
+    np.testing.assert_allclose(reference_pressure, reference_grid, atol=0.012, rtol=0)
+    np.testing.assert_allclose(
+        (reference_x - reference_left) / (reference_right - reference_left),
+        np.asarray(group["prior_density"])[: len(reference_grid)] / prior_peak,
+        atol=0.001,
+        rtol=0,
+    )
     grid = np.arange(20, 101)
     for vertices, expected in [
         (pressure["median"], [r["interval"][1] for r in rows]),
@@ -178,32 +204,74 @@ def assert_overview(page, rows, reading):
         )
 
 
-@pytest.mark.parametrize("width", [1280, 375])
-def test_companion_linked_readings(new_context, companion_url, lookup, width):
+def assert_companion_layout(page, width):
+    available = page.evaluate("document.documentElement.clientWidth")
+    content_width = min(1280, available * 0.92)
+    for selector in [
+        ".research-mast",
+        ".research-page",
+        ".story-intro p",
+        "#reflex-abg > p:first-of-type",
+    ]:
+        assert page.locator(selector).bounding_box()["width"] == pytest.approx(content_width, abs=1)
+    table = page.get_by_role("table", name="Agreement studies by reference population")
+    expect(table).to_be_visible()
+    table_box = table.bounding_box()
+    prose = page.locator(".methods-layout > div").bounding_box()
+    if width > 760:
+        assert table_box["x"] > prose["x"] + prose["width"]
+        heading = page.locator(".overview-heading").bounding_box()
+        population = page.locator("#overview-setting").bounding_box()
+        assert population["x"] + population["width"] == pytest.approx(
+            heading["x"] + heading["width"], abs=1
+        )
+    else:
+        assert table_box["y"] > prose["y"] + prose["height"]
+
+
+@pytest.mark.parametrize("width", [1440, 375])
+def test_companion_linked_readings(new_context, companion_url, lookup, plots, width):
     context = new_context(
         viewport={"width": width, "height": 850}, has_touch=width == 375, is_mobile=width == 375
     )
     page = context.new_page()
     traffic = []
     page.on("request", lambda r: traffic.append((r.method, r.url)))
-    page.goto(companion_url)
+    page.add_init_script(
+        """document.addEventListener('research-selection', e => window.lastReading = e.detail)"""
+    )
+    page.goto(companion_url, wait_until="domcontentloaded")
     expect(page.locator(DISTRIBUTION + " .posterior-line")).to_be_visible()
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-setting")).to_have_value("all")
     assert_summary(page, lookup["all"]["rows"][27])
     expect(page.locator("#policy-view")).to_be_visible()
+    expected = {"conditional-lookup.json", "prediction-plots.json", "pooled-reflex-abg.json"}
+    hashes = json.loads(page.locator("#lookup-hashes").text_content())
+    optional = "reflex-abg-histograms.json"
+    if optional in hashes:
+        expected.add(optional)
+        expect(page.locator("#policy-histogram-figure")).to_be_visible()
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=EVIDENCE / f"research-{width}.png", full_page=True)
-    assert {urlsplit(url).path.split("/")[-1] for _, url in traffic if "/assets/data/" in url} == {
-        "conditional-lookup.json",
-        "prediction-plots.json",
-        "pooled-reflex-abg.json",
-    }
+    assert {
+        urlsplit(url).path.split("/")[-1] for _, url in traffic if "/assets/data/" in url
+    } == expected
     density_svg = page.locator(DISTRIBUTION + " svg")
     opening = observed_points(density_svg)
     expect(density_svg.locator(".likelihood-line")).to_be_visible()
-    expect(density_svg.get_by_text("Relative likelihood of TcCO₂ (unitless)")).to_be_visible()
-    expect(page.locator(DISTRIBUTION + " figcaption")).to_contain_text("scaled to 1")
+    expect(
+        page.locator(DISTRIBUTION).get_by_text("Likelihood (scaled for display)", exact=True)
+    ).to_be_visible()
+    expect(page.locator(DISTRIBUTION + " figcaption")).to_contain_text("area of 1")
+    assert density_svg.locator(".likelihood-line").evaluate(
+        "node => getComputedStyle(node).strokeDasharray"
+    ) != density_svg.locator(".prior-line").evaluate(
+        "node => getComputedStyle(node).strokeDasharray"
+    )
+    expect(
+        page.get_by_role("table", name="Agreement studies by reference population")
+    ).to_be_visible()
     expect(page.locator("strong#explainer-interpretation")).to_have_text(
         "With an observed TcCO₂ value of 47 mmHg, the predicted median PaCO₂ is 44 mmHg, "
         "with a 95% prediction interval of 35 to 53 mmHg."
@@ -230,16 +298,19 @@ def test_companion_linked_readings(new_context, companion_url, lookup, width):
     assert traffic == before
     assert_transient_selection(page, companion_url)
     page.context.set_offline(True)
+    prior_peak = max(max(group["prior_density"]) for group in plots.values())
     for setting, group in lookup.items():
         page.select_option("#explainer-setting", setting)
         for reading in (20, 47, 100):
             page.fill("#explainer-reading", str(reading))
             expect(page.locator("#explainer-slider")).to_have_value(str(reading))
             assert_summary(page, group["rows"][reading - 20])
-            assert_overview(page, group["rows"], reading)
+            assert_overview(page, group["rows"], reading, plots[setting], prior_peak)
+            assert page.evaluate("window.lastReading") == {"setting": setting, "reading": reading}
     page.locator("#explainer-slider").focus()
     page.keyboard.press("ArrowLeft")
     expect(page.locator("#explainer-reading")).to_have_value("99")
+    assert page.evaluate("window.lastReading") == {"setting": "pft", "reading": 99}
     # Click just above 60 on the upper plot and drag to 40 on the lower plot.
     for panel, reading in [("pressure", 60), ("probability", 40)]:
         graph = page.locator(OVERVIEW + f" svg[data-panel={panel}]")
@@ -266,6 +337,7 @@ def test_companion_linked_readings(new_context, companion_url, lookup, width):
             page.mouse.up()
         expect(page.locator("#explainer-reading")).to_have_value(str(reading))
         assert_summary(page, lookup["pft"]["rows"][reading - 20])
+        assert page.evaluate("window.lastReading") == {"setting": "pft", "reading": reading}
         graph.focus()
         page.keyboard.press("ArrowRight")
         expect(page.locator("#explainer-reading")).to_have_value(str(reading + 1))
@@ -275,6 +347,7 @@ def test_companion_linked_readings(new_context, companion_url, lookup, width):
         expect(page.locator(DISTRIBUTION + " .posterior-line")).to_have_count(0)
         expect(page.locator("#explainer-status")).not_to_have_text("")
         expect(page.locator(OVERVIEW + " .overview-cursor:visible")).to_have_count(0)
+        assert page.evaluate("window.lastReading") == {"setting": "pft", "reading": None}
     page.locator("#explainer-reset").click()
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-setting")).to_have_value("all")
@@ -290,7 +363,7 @@ def test_rendered_density_geometry_rejects_misleading_graphs(
     page, companion_url, lookup, plots, width
 ):
     page.set_viewport_size({"width": width, "height": 850})
-    page.goto(companion_url)
+    page.goto(companion_url, wait_until="domcontentloaded")
     chart = page.locator(DISTRIBUTION)
     svg = chart.locator("svg")
     expect(chart.locator(".posterior-line")).to_be_visible()
@@ -320,6 +393,7 @@ def test_rendered_density_geometry_rejects_misleading_graphs(
     expect(chart.get_by_role("button", name="Reset zoom")).to_be_visible()
     assert_summary(page, row)
     selection = pressure_domain(svg)
+    assert_likelihood_geometry(observed_points(svg), group, 47)
     page.select_option("#explainer-setting", "pft")
     assert pressure_domain(svg) == pytest.approx(selection, abs=0.02)
     page.locator("#explainer-reset").click()
@@ -331,12 +405,12 @@ def test_unavailable_or_unverified_release(page, companion_url, lookup):
         route.fulfill(json={})
 
     page.route("**/assets/data/prediction-plots.json", corrupt)
-    page.goto(companion_url)
+    page.goto(companion_url, wait_until="domcontentloaded")
     expect(page.locator("#explainer-status")).to_contain_text(re.compile("verif|unavailable", re.I))
     assert_summary(page, lookup["all"]["rows"][27])
     expect(page.locator(DISTRIBUTION + " .posterior-line")).to_have_count(0)
     page.route("**/assets/data/conditional-lookup.json", corrupt)
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     expect(page.locator("#explainer-status")).to_contain_text(re.compile("verif|unavailable", re.I))
     expect(page.locator(DISTRIBUTION + " .posterior-line")).to_have_count(0)
     expect(page.locator(OVERVIEW + " svg:visible")).to_have_count(0)
@@ -369,7 +443,7 @@ def test_partial_hold_preserves_other_quantities_and_breaks_series(page, compani
         lambda route: route.fulfill(body=plot_bytes, content_type="application/json"),
     )
     page.route(companion_url, lambda route: route.fulfill(body=html, content_type="text/html"))
-    page.goto(companion_url)
+    page.goto(companion_url, wait_until="domcontentloaded")
     summary = page.locator("#explainer-result")
     expect(summary).to_contain_text(
         re.compile("unresolved|unqualified|withheld|unavailable|precision", re.I)
@@ -402,7 +476,7 @@ def test_partial_hold_preserves_other_quantities_and_breaks_series(page, compani
 def test_no_script_companion_keeps_both_questions_and_calculator_link(browser, companion_url):
     with browser.new_context(java_script_enabled=False) as context:
         page = context.new_page()
-        page.goto(companion_url)
+        page.goto(companion_url, wait_until="domcontentloaded")
         expect(page.locator("#reviewed-figure > summary")).to_be_visible()
         expect(
             page.get_by_role("heading", name=re.compile("TcCO₂|PaCO₂|measurement", re.I)).first
