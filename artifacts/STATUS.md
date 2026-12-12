@@ -25,7 +25,7 @@ prohibited schemas are in `docs/data_release_contract.json`.
 | Artifact | Role |
 | --- | --- |
 | `meta_loa_check.md` | Corrected analytic agreement estimates and comparison with published legacy values |
-| `bootstrap_params.csv` | Canonical corrected bootstrap draws staged for Pages |
+| `bootstrap_params.csv` | Canonical corrected bootstrap draws for offline legacy analysis |
 | `bootstrap_summary.md` | Corrected bootstrap spread versus corrected analytic intervals |
 | `manuscript_parameters.csv` | Corrected agreement-parameter review table |
 | `manuscript_parameters.md` | Human-readable corrected agreement-parameter review table |
