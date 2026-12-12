@@ -30,6 +30,8 @@ Disclosures provide the synthetic example, local lookup and prior uploads, and t
 
 The advanced calculator accepts arbitrary positive readings, a threshold and a locally supplied CSV/XLSX with group, paco2_bin and weight for all four groups. An optional count column takes precedence. The agreement table gives the published and corrected limits, both outer confidence envelopes and the new predictive interval for each source stratum.
 
+The first local calculation downloads the browser's Python runtime. An XLSX upload also loads a spreadsheet reader. If either entry script fails to download, the calculator retries it once. The uploaded file stays in the browser.
+
 The estimator uses the accepted overall run after Simon adjudication and the three accepted subgroup fits from the previous public run. Staging uses the reviewed summary and the four per-stratum kernels in `models/pages/`. Each kernel contains log densities under quadrature orders 64 and 32, a CDF, and fine-order log densities averaged within contiguous chain batches. The exporter retains all draws in the marginal densities. It checks cubic interpolation at the intermediate quarter-mmHg grid points before storing the half-mmHg knots. The browser verifies the selected binary's checksum before computing. The 95% agreement summaries come directly from the accepted fit.
 
 In the advanced upload calculator, if any positive-mass offset falls outside −48 to +48 mmHg, the browser withholds the whole conditional result. This is the numerical extent of the browser asset. For the full posterior, use the accepted run directory for the requested setting and your local prior file:

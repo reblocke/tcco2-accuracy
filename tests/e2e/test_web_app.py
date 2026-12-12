@@ -299,11 +299,17 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     pd.DataFrame(dict(group=["all", "icu", "ed_inp", "pft"], paco2_bin=45, weight=1)).to_excel(
         sheet, index=False
     )
+    # The first request for either external entry script can fail on a cold connection.
+    entry_scripts = ("xlsx.full.min.js", "pyodide.js")
+    for script in entry_scripts:
+        page.context.route("**/" + script, lambda route: route.abort("connectionreset"), times=1)
     page.locator("#prior-file").set_input_files(sheet)
     page.click("#calculate")
     expect(page.locator("#status")).to_be_empty(timeout=COLD_START_TIMEOUT_MS)
     expect(page.locator("#error")).to_be_empty()
     expect(page.locator("#probability")).to_have_text("100%")
+    for script in entry_scripts:
+        assert sum(url.endswith("/" + script) for _, url in traffic) >= 2
     expect(page.locator("#plot .tail-value")).to_have_text(["100%", "0%"])
     expect(page.locator("#plot .posterior-bar")).to_have_count(1)
     assert page.locator("#plot .likelihood-line").get_attribute("d").count("L") >= 20
