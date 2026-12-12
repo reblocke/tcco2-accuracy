@@ -196,7 +196,36 @@ function markReading(reading) {
   });
 }
 
-function renderHistogram(group, row, maximum, reading) {
+function histogramBins(group, row) {
+  return group.total.map((mass, index) => {
+    const display = index + 19;
+    const overflow = display === 19 ? "below" : display === 101 ? "above" : null;
+    const label = overflow === "below" ? "Below 20" : overflow === "above" ? "Above 100" : String(display);
+    const call = isCall(row, "negative", display) ? "negative"
+      : isCall(row, "positive", display) ? "positive" : "refer";
+    const error = call === "negative" ? "missed" : call === "positive" ? "falsePositive" : null;
+    return { display, label, overflow, call, mass, error, errorMass: error ? group[error][index] : 0 };
+  });
+}
+
+const per100 = (mass) => (mass / 100).toFixed(2);
+
+function renderBinTable(bins) {
+  const rows = bins.map(({ label, mass, call, errorMass }) => {
+    const row = document.createElement("tr");
+    const header = document.createElement("th");
+    header.scope = "row";
+    header.textContent = label;
+    row.append(header);
+    for (const value of [per100(mass), callLabels[call], per100(errorMass)]) {
+      row.insertCell().textContent = value;
+    }
+    return row;
+  });
+  document.querySelector("#policy-bin-table tbody").replaceChildren(...rows);
+}
+
+function renderHistogram(bins, maximum, reading) {
   const width = Math.round(histogram.getBoundingClientRect().width);
   if (width <= 60) return;
   // The two open-ended bins sit apart from the evenly spaced on-grid centers.
@@ -237,11 +266,7 @@ function renderHistogram(group, row, maximum, reading) {
   }, ">100");
   svgMark(histogram, "text", { ...labels, x: x(60), y: plotBottom + 54 }, "Displayed TcCO₂ (mmHg)");
 
-  for (const [index, mass] of group.total.entries()) {
-    const display = index + 19;
-    const overflow = display === 19 ? "below" : display === 101 ? "above" : null;
-    const call = isCall(row, "negative", display) ? "negative"
-      : isCall(row, "positive", display) ? "positive" : "refer";
+  for (const { display, label, overflow, call, mass, error, errorMass } of bins) {
     const left = x(display) - barWidth / 2;
     const part = svgMark(histogram, "g", {});
     const bar = svgMark(part, "rect", {
@@ -249,11 +274,8 @@ function renderHistogram(group, row, maximum, reading) {
       "data-bin": display, "data-call": call,
       ...(overflow ? { "data-overflow": overflow } : {}),
     });
-    const error = call === "negative" ? "missed" : call === "positive" ? "falsePositive" : null;
-    const errorMass = error ? group[error][index] : 0;
-    const where = overflow === "below" ? "below 20" : overflow === "above" ? "above 100" : String(display);
-    const value = where + " mmHg: " + (mass / 100).toFixed(2) + " per 100. " + callLabels[call] + ".";
-    const errors = error ? " " + (errorMass / 100).toFixed(2) +
+    const value = label + " mmHg: " + per100(mass) + " per 100. " + callLabels[call] + ".";
+    const errors = error ? " " + per100(errorMass) +
       (error === "missed" ? " missed arterial positives." : " false-positive calls.") : "";
     svgMark(bar, "title", {}, value + errors);
     if (errorMass > 0) svgMark(part, "rect", {
@@ -287,25 +309,13 @@ async function enableExplorer(pooledHash, histogramHash) {
     return;
   }
   let histograms = null;
-  if (histogramHash) {
-    try {
-      histograms = checkedHistograms(
-        await verifiedPublicAsset(histogramAsset, histogramHash), pooledHash, pooled,
-      );
-    } catch {
-      // The approved pooled release remains available independently.
-    }
-  }
-  const maximum = histograms
-    ? Math.ceil(Math.max(...[...histograms.values()].flatMap(({ group }) => group.total)) / 100) * 100
-    : 0;
+  let histogramPending = Boolean(histogramHash);
+  let maximum = 0;
+  let bins = [];
   let setting = settings.value;
   let reading = document.getElementById("explainer-reading").valueAsNumber;
   const redrawHistogram = () => {
-    const data = histograms?.get(setting);
-    if (!data) return;
-    const row = data.policies.get(choices.querySelector("input:checked").value);
-    renderHistogram(data.group, row, maximum, reading);
+    if (bins.length) renderHistogram(bins, maximum, reading);
   };
   const render = () => {
     const data = histograms?.get(setting);
@@ -313,14 +323,16 @@ async function enableExplorer(pooledHash, histogramHash) {
     const label = settings.options[settings.selectedIndex]?.text ?? "";
     view.hidden = !policies;
     if (!policies) {
-      status.textContent = "Policy results for " + label + " are unavailable. Select All settings to see the published comparison.";
+      status.textContent = histogramPending ? "Loading policy results for " + label + "…"
+        : "Policy results for " + label + " are unavailable. Select All settings to see the published comparison.";
       return;
     }
     settingLabel.textContent = label;
     view.classList.toggle("has-policy-histogram", Boolean(data));
     histogramFigure.hidden = !data;
     fallbackFigure.hidden = Boolean(data);
-    status.textContent = data ? "" : "Showing the approved All settings comparison. The histogram and setting-specific summaries are unavailable.";
+    status.textContent = data ? "" : histogramPending ? "Loading the display histogram…"
+      : "Showing the approved All settings comparison. The histogram and setting-specific summaries are unavailable.";
     updateStrategyLabels(policies);
     const row = policies.get(choices.querySelector("input:checked").value);
     const rationale = document.getElementById("policy-rationale");
@@ -335,6 +347,8 @@ async function enableExplorer(pooledHash, histogramHash) {
     renderOutcomes(row);
     if (data) {
       renderRegions(row, histogramFigure.querySelector(".policy-histogram-key"));
+      bins = histogramBins(data.group, row);
+      renderBinTable(bins);
       redrawHistogram();
     } else {
       renderRegions(row, fallbackFigure.querySelector(".policy-overflow"));
@@ -349,7 +363,21 @@ async function enableExplorer(pooledHash, histogramHash) {
     if (settingChanged) render();
     else if (histograms) markReading(reading);
   });
-  if (histograms) new ResizeObserver(redrawHistogram).observe(histogram);
+  render();
+  if (!histogramHash) return;
+  try {
+    histograms = checkedHistograms(
+      await verifiedPublicAsset(histogramAsset, histogramHash), pooledHash, pooled,
+    );
+  } catch {
+    // The verified pooled summary remains usable if the optional histogram fails.
+  }
+  histogramPending = false;
+  if (histograms) {
+    const totals = [...histograms.values()].flatMap(({ group }) => group.total);
+    maximum = Math.ceil(Math.max(...totals) / 100) * 100;
+    new ResizeObserver(redrawHistogram).observe(histogram);
+  }
   render();
 }
 

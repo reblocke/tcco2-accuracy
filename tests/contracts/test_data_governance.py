@@ -364,7 +364,7 @@ def test_public_policy_requires_approved_source_and_bytes_in_current_tree_and_hi
     )
 
 
-def test_histogram_history_rejects_renamed_and_unapproved_display_exports(tmp_path):
+def test_histogram_exports_are_checked_in_the_tree_and_after_deletion(tmp_path):
     contract = _contract()
     contract.pop("reflex_abg_histograms", None)
     wrapped = {"version": "reflex_abg_histograms_v1", "groups": {"all": {}}}
@@ -376,6 +376,35 @@ def test_histogram_history_rejects_renamed_and_unapproved_display_exports(tmp_pa
         "outside.json": json.dumps(wrapped).encode(),
         "rename.backup": json.dumps([invented]).encode(),
     }
+    expected = dict.fromkeys(paths, "unapproved_reflex_abg_histograms")
+    verification = {
+        "status": "private_candidate_pending_release_review",
+        "exporter_sha256": "1" * 64,
+        "packet_manifest_sha256": "2" * 64,
+        "rounded_registry_sha256": "3" * 64,
+        "pooled_policy_sha256": "4" * 64,
+        "groups": {
+            "all": {
+                "draws_per_order": 8,
+                "max_quadrature_difference_per_100": 0.001,
+                "independently_rounded_bin_sum_per_100": 100.01,
+            },
+        },
+    }
+    for name, record in (
+        ("models/pages/verification.json", verification),
+        ("archived-notes.backup", {"records": [verification]}),
+    ):
+        paths[name] = json.dumps(record).encode()
+        expected[name] = "private_reflex_abg_histogram_verification"
+    # A filename, pending status, or ordinary verification fields do not identify this export.
+    paths["checks/verification.json"] = json.dumps(
+        {
+            "status": verification["status"],
+            "packet_manifest_sha256": "2" * 64,
+            "groups": {"all": {"draws_per_order": 8}},
+        }
+    ).encode()
     _git_in_repo(tmp_path, "init", "-q", "--initial-branch", "main")
     _git_in_repo(tmp_path, "config", "user.email", "test@example.invalid")
     _git_in_repo(tmp_path, "config", "user.name", "Release Contract Test")
@@ -385,12 +414,22 @@ def test_histogram_history_rejects_renamed_and_unapproved_display_exports(tmp_pa
         dest.write_bytes(content)
     _git_in_repo(tmp_path, "add", ".")
     _git_in_repo(tmp_path, "commit", "-qm", "Invented histogram copies")
+    current = {
+        path: rule
+        for path in _git_in_repo(tmp_path, "ls-files").stdout.splitlines()
+        if (
+            rule := _HISTORY_CHECK_MODULE.public_export_rule(
+                path, (tmp_path / path).read_bytes(), contract
+            )
+        )
+    }
     _git_in_repo(tmp_path, "rm", "-qr", ".")
     _git_in_repo(tmp_path, "commit", "-qm", "Remove copies")
     actual = _HISTORY_CHECK_MODULE.public_history_violations(tmp_path, contract)
-    assert {(v.relative_path, v.rule_id) for v in actual} == {
-        (p, "unapproved_reflex_abg_histograms") for p in paths
-    }
+    assert (set(current.items()), {(v.relative_path, v.rule_id) for v in actual}) == (
+        set(expected.items()),
+        set(expected.items()),
+    )
 
 
 def test_detached_checkout_scans_candidate_ancestry_without_unrelated_scratch_refs(tmp_path):

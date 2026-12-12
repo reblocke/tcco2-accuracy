@@ -187,17 +187,23 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
 - The research companion tests cover linked readings and settings, partially held predictions,
   likelihood scaling across zoom ranges, the arterial reference density beside the prediction
   interval, and failed release checks. Policy checks use invented display histograms to exercise
-  the seven rules across four settings, both off-grid bars, error hatching, marker movement and
-  independent failures of the policy and prediction assets. The staging checks reject extra
+  the seven rules across four settings, both off-grid bars, error hatching and marker movement.
+  The tests measure bar heights against the labeled axis, compare the accessible table with the
+  fixture and use the pooled policy controls while the histogram request is pending. Separate
+  cases cover failures of the policy and prediction assets. The staging checks reject extra
   fields, unneeded error portions and mismatched release receipts before copying a histogram.
+  The repository and Git history checks recognize the exporter's private verification record
+  even under a different filename.
 - On the controlled host, compare the histogram candidate at both reviewed integration orders.
   Check the 83 unrounded bins against 100 per setting, sum the classified and referred bins
   against draw-level means for each strategy, and compare the four outcome triplets against
   manuscript Tables 1 and S4. Monte Carlo variation in bar heights can cross the last displayed
   hundredth. The public summaries retain the manuscript’s reporting precision.
 - After a Pages release, use the [live smoke test](DEPLOY_PAGES.md#verify-the-live-deployment)
-  to check the deployed user paths and approved asset bytes. These checks establish software
-  behavior. Independent prediction coverage, threshold calibration, and clinical impact remain unmeasured.
+  to check the deployed user paths and approved asset bytes. On selecting Ambulatory, the test
+  expects subgroup results if a histogram is approved and a population-specific notice otherwise.
+  These checks establish software behavior. Independent prediction coverage, threshold calibration,
+  and clinical impact remain unmeasured.
 - Scientific claim: browser-facing outputs are a serialization of the authoritative Python model, not
   a separate JavaScript implementation.
 - Version gate: canonical parameter assets must contain exactly one current method revision and

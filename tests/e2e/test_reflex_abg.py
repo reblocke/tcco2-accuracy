@@ -229,6 +229,54 @@ def assert_marks(page, row):
             assert geometry["limits"] == pytest.approx([position(lo), position(hi)], abs=0.12)
 
 
+def test_pooled_policy_works_while_the_histogram_is_pending(page, policy_url):
+    doc = mock_policy(page, histogram=True)
+    held = []
+    page.route("**/assets/data/" + HISTOGRAM, lambda route: held.append(route))
+    with page.expect_request("**/assets/data/" + HISTOGRAM):
+        page.goto(policy_url, wait_until="domcontentloaded")
+
+    expect(page.locator(STRIP)).to_be_visible()
+    policy_choice(page, "fixed_40_50").check()
+    assert_marks(page, synthetic_policy()["policies"][-2])
+    page.select_option("#explainer-setting", "icu")
+    expect(page.locator("#policy-view")).to_be_hidden()
+    expect(page.locator("#policy-status")).to_contain_text(
+        "Loading policy results for Critical Care Billing"
+    )
+    page.fill("#explainer-reading", "65")
+
+    held[0].fulfill(content_type="application/json", body=json.dumps(doc, separators=(",", ":")))
+    expect(page.locator(HIST)).to_be_visible()
+    expect(page.locator("#policy-setting")).to_have_text("Critical Care Billing")
+    expect(policy_choice(page, "fixed_40_50")).to_be_checked()
+    group = doc["groups"]["icu"]
+    assert_histogram(page, group, group["policies"][-2], 65)
+    assert_marks(page, group["policies"][-2])
+
+
+def assert_bin_table(table, group, row):
+    expect(table.get_by_role("columnheader")).to_have_text(
+        ["TcCO₂ (mmHg)", "Total", "Policy decision", "Wrong calls"]
+    )
+    expect(table.get_by_role("rowheader")).to_have_count(83)
+    actual = table.get_by_role("row").evaluate_all(
+        "rows => rows.slice(1).map(row => Array.from(row.cells, cell => cell.textContent))"
+    )
+    expected = []
+    for i, total in enumerate(group["total"]):
+        display = i + 19
+        label = "Below 20" if display == 19 else "Above 100" if display == 101 else str(display)
+        if row["negative"] and row["negative"][0] <= display <= row["negative"][1]:
+            decision, errors = "Negative call", group["missed"][i]
+        elif row["positive"] and row["positive"][0] <= display <= row["positive"][1]:
+            decision, errors = "Positive call", group["falsePositive"][i]
+        else:
+            decision, errors = "Obtain ABG", 0
+        expected.append([label, f"{total / 100:.2f}", decision, f"{errors / 100:.2f}"])
+    assert actual == expected
+
+
 @pytest.mark.parametrize(("width", "mobile"), [(1280, False), (375, True)])
 def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
     new_context, policy_url, width, mobile
@@ -270,6 +318,17 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
         pooled_heights = bars.evaluate_all("bars => bars.map(bar => bar.getAttribute('height'))")
         assert_histogram_alignment(page)
 
+        disclosure = page.get_by_text("Values by TcCO₂ display", exact=True)
+        expect(disclosure).to_be_visible()
+        if mobile:
+            disclosure.tap()
+        else:
+            disclosure.focus()
+            page.keyboard.press("Enter")
+        table = page.get_by_role("table", name=re.compile("Posterior means per 100"))
+        assert_bin_table(table, doc["groups"]["all"], synthetic_policy()["policies"][2])
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
         before = list(requested)
         assert len([url for _, url in before if url.endswith(HISTOGRAM)]) == 1
         ctx.set_offline(True)
@@ -286,6 +345,7 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
         policy_choice(page, "abg_all").check()
         expect(page.locator(HIST + " rect[data-error]")).to_have_count(0)
         assert_histogram(page, doc["groups"]["all"], synthetic_policy()["policies"][0], 47)
+        assert_bin_table(table, doc["groups"]["all"], synthetic_policy()["policies"][0])
         assert (
             bars.evaluate_all("bars => bars.map(bar => bar.getAttribute('height'))")
             == pooled_heights
@@ -302,6 +362,7 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
             expect(page.locator("#policy-setting")).to_have_text(label)
             row = doc["groups"][key]["policies"][2]
             assert_histogram(page, doc["groups"][key], row, 65)
+            assert_bin_table(table, doc["groups"][key], row)
             assert_marks(page, row)
             expect(policy_range_label(page, row["id"])).to_have_text(
                 f"ABG at {row['negative'][1] + 1}–{row['positive'][0] - 1} mmHg"
@@ -325,38 +386,50 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
 
 def assert_histogram(page, group, policy, reading):
     histogram = page.locator(HIST)
-    marks = histogram.locator("rect[data-bin]").evaluate_all(
-        """bars => bars.map(bar => [Number(bar.dataset.bin),
-          Number(bar.getAttribute("height")), bar.dataset.call])"""
-    )
-    assert [display for display, _, _ in marks] == list(range(19, 102))
-    scaling = next(height / total for (_, height, _), total in zip(marks, group["total"]) if total)
-    assert scaling > 0
-    assert [height for _, height, _ in marks] == pytest.approx(
-        [n * scaling for n in group["total"]], abs=1e-6
-    )
+    geometry = histogram.evaluate("""svg => {
+        const ticks = [...svg.querySelectorAll('.policy-histogram-grid')].map(line => {
+            const label = line.nextElementSibling, bounds = label.getBoundingClientRect();
+            const y = new DOMPoint(line.x1.baseVal.value, line.y1.baseVal.value)
+                .matrixTransform(line.getScreenCTM()).y;
+            return [Number(label.textContent), y, bounds.top, bounds.bottom];
+        });
+        const marks = (selector, bin, kind) => [...svg.querySelectorAll(selector)].map(rect => {
+            const {top, bottom} = rect.getBoundingClientRect();
+            return [Number(rect.dataset[bin]), rect.dataset[kind], top, bottom];
+        });
+        return {ticks, bars: marks('rect[data-bin]', 'bin', 'call'),
+                errors: marks('rect[data-error]', 'display', 'error')};
+    }""")
+    ticks = geometry["ticks"]
+    assert len(ticks) >= 2 and ticks[0][0] == 0
+    assert all(top <= y <= bottom for _, y, top, bottom in ticks)
+    baseline, top_tick, top_y = ticks[0][1], ticks[-1][0], ticks[-1][1]
+    assert baseline > top_y and top_tick > 0
+    pixels_per_occasion = (baseline - top_y) / top_tick
+    for value, y, _, _ in ticks:
+        assert y == pytest.approx(baseline - value * pixels_per_occasion, abs=0.12)
+
+    def check_marks(marks, expected):
+        assert [(display, kind) for display, kind, _, _ in marks] == [
+            (display, kind) for display, kind, _ in expected
+        ]
+        for (_, _, top, bottom), (_, _, hundredths) in zip(marks, expected, strict=True):
+            assert bottom == pytest.approx(baseline, abs=0.12)
+            assert top == pytest.approx(baseline - hundredths / 100 * pixels_per_occasion, abs=0.12)
+
     calls = (
         ["refer"]
         + [call for call, first, last in region_runs(policy) for _ in range(first, last + 1)]
         + ["refer"]
     )
-    assert [call for _, _, call in marks] == calls
-    errors = histogram.locator("rect[data-error]").evaluate_all(
-        """bars => bars.map(bar => [Number(bar.dataset.display),
-          bar.dataset.error, Number(bar.getAttribute("height"))])"""
-    )
+    check_marks(geometry["bars"], list(zip(range(19, 102), calls, group["total"], strict=True)))
     expected = []
     for i, call in enumerate(calls):
         if call != "refer":
             name = "missed" if call == "negative" else "falsePositive"
             if mass := group[name][i]:
-                expected.append([i + 19, name, mass * scaling])
-    assert [(display, name) for display, name, _ in errors] == [
-        (display, name) for display, name, _ in expected
-    ]
-    assert [height for _, _, height in errors] == pytest.approx(
-        [height for _, _, height in expected], abs=1e-6
-    )
+                expected.append((i + 19, name, mass))
+    check_marks(geometry["errors"], expected)
     expect(histogram.locator("[data-selected-reading]")).to_have_attribute(
         "data-selected-reading", str(reading)
     )
@@ -380,6 +453,24 @@ def assert_histogram_alignment(page):
     assert max(deviations) < 0.6
 
 
+def test_histogram_detects_an_incorrect_vertical_scale(page, policy_url):
+    doc = mock_policy(page, histogram=True)
+    page.goto(policy_url, wait_until="domcontentloaded")
+    expect(page.locator(HIST + " rect[data-bin]")).to_have_count(83)
+    group, row = doc["groups"]["all"], synthetic_policy()["policies"][2]
+    assert_histogram(page, group, row, 47)
+    # Double the heights of every total and error portion, leaving the labeled axis in place.
+    page.locator(HIST + " rect").evaluate_all("""bars => {
+        for (const bar of bars) {
+            const height = Number(bar.getAttribute("height"));
+            bar.setAttribute("y", Number(bar.getAttribute("y")) - height);
+            bar.setAttribute("height", 2 * height);
+        }
+    }""")
+    with pytest.raises(AssertionError):
+        assert_histogram(page, group, row, 47)
+
+
 @pytest.mark.parametrize(
     "failure", ["checksum", "denominator", "error outside calls", "pooled revision"]
 )
@@ -400,6 +491,7 @@ def test_histogram_validation_keeps_verified_pooled_fallback(page, policy_url, f
     )
     page.goto(policy_url, wait_until="domcontentloaded")
     expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
+    expect(page.locator("#policy-status")).to_contain_text("are unavailable")
     expect(page.locator(STRIP)).to_be_visible()
     expect(page.locator(HIST)).to_be_hidden()
     expect(page.locator("#policy-setting")).to_have_text("All settings")

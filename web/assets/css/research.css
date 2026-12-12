@@ -206,6 +206,12 @@
   }
 }
 #policy-histogram { display: block; width: 100%; }
+#policy-bin-table { display: table; margin: .6rem 0; font-size: .87rem; }
+#policy-bin-table caption { text-align: left; margin-bottom: .5rem; }
+#policy-bin-table thead { position: static; clip-path: none; width: auto; height: auto; overflow: visible; }
+#policy-bin-table tbody { display: table-row-group; }
+#policy-bin-table tr { display: table-row; }
+#policy-bin-table :is(th, td) { display: table-cell; padding: .4rem .3rem; }
 .policy-histogram-axis { fill: var(--muted); font-size: 12px; }
 .policy-histogram-grid { stroke: var(--line); }
 #policy-histogram [data-call="negative"] { fill: #a5ccc7; }

@@ -76,7 +76,14 @@ def test_live_calculator_and_research_companion(page, width):
         expect(page.locator("#policy-histogram [data-selected-reading]")).to_have_attribute(
             "data-selected-reading", "58"
         )
+    else:
+        expect(page.locator("#policy-status")).to_contain_text(
+            "Policy results for Ambulatory are unavailable."
+        )
+        expect(page.locator("#policy-view")).to_be_hidden()
     page.locator("#explainer-setting").select_option("all")
+    expect(page.locator("#policy-setting")).to_have_text("All settings")
+    expect(page.locator("#policy-outcomes")).to_be_visible()
 
     policy_url = SITE + "#reflex-abg"
     page.goto(policy_url)
