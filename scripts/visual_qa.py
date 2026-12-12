@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -25,6 +26,7 @@ from tcco2_accuracy.workflows.private_preview_html import private_viewer_html  #
 
 OUTPUT_DIR = ROOT / ".pytest_tmp" / "visual-qa"
 SYNTHETIC_PRIOR_PATH = ROOT / "tests" / "fixtures" / "synthetic_paco2_prior.csv"
+COLD_START_TIMEOUT_MS = int(os.environ.get("TCCO2_COLD_START_TIMEOUT_MS", "90000"))
 
 
 def _synthetic_private_preview():
@@ -203,7 +205,7 @@ def main() -> None:
                 page.click("#calculate")
                 page.wait_for_function(
                     "document.querySelector('#estimate').textContent === '48 mmHg' || document.querySelector('#error').textContent !== ''",
-                    timeout=90000,
+                    timeout=COLD_START_TIMEOUT_MS,
                 )
                 assert not page.locator("#error").inner_text(), page.locator("#error").inner_text()
                 latency = time.perf_counter() - start

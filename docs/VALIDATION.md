@@ -259,6 +259,8 @@ The comparison uses the two completed candidate runs above. Browser parity cover
 
 Use `make verify` for the browser and scientific regression cases. Use `make visual-qa` for desktop and mobile-emulated Chromium renders and a cold-start measurement on the largest compressed kernel. The approved four-setting public lookup is documented in the [release record](../models/pages/conditional-release.json). These engineering checks do not measure individual coverage or clinical threshold calibration.
 
+The advanced calculator downloads Pyodide and its numerical packages on first use. Browser verification allows 90 seconds by default. On a slow connection, set `TCCO2_COLD_START_TIMEOUT_MS=300000` for these checks. The visual QA report records the actual elapsed time.
+
 The dense-prior previews for the opening view and the 47 mmHg synthetic example are written by `make visual-qa` under `.pytest_tmp/e2e/prediction-interval-preview/`. Browser checks cover equality, independently withheld tails, local version-1 summaries, prediction-band endpoints, threshold-invariant interpretations, setting-specific wording, and full-range inspection.
 
 The offline private-preview E2E uses invented index frequencies and an independently calculated Gaussian reference at TcCO₂ 47 mmHg. The release checks reject the private chart format at the summary promotion path, including when its digest is pinned, and recognize the file after a rename in Git history.

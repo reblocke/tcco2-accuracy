@@ -11,7 +11,7 @@ import pytest
 from playwright.sync_api import expect
 
 from scripts.stage_web_python import stage_web_python
-from scripts.visual_qa import _serve_web
+from scripts.visual_qa import COLD_START_TIMEOUT_MS, _serve_web
 from tcco2_accuracy.core.conditional_reporting import display_range
 from tcco2_accuracy.pages_prediction import GROUPS, conditional
 
@@ -209,7 +209,7 @@ def test_all_settings_against_offline(page, web_server):
         page.fill("#tcco2", r["tcco2"])
         page.click("#calculate")
         expect(page.locator("#estimate")).to_have_text(
-            f"{float(r['median']):g} mmHg", timeout=90000
+            f"{float(r['median']):g} mmHg", timeout=COLD_START_TIMEOUT_MS
         )
         expect(page.locator("#bounds")).to_have_text(
             f"{float(r['lower']):g} to {float(r['upper']):g} mmHg"
@@ -301,7 +301,7 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     )
     page.locator("#prior-file").set_input_files(sheet)
     page.click("#calculate")
-    expect(page.locator("#probability")).to_have_text("100%", timeout=90000)
+    expect(page.locator("#probability")).to_have_text("100%", timeout=COLD_START_TIMEOUT_MS)
     expect(page.locator("#plot .tail-value")).to_have_text(["100%", "0%"])
     expect(page.locator("#plot .posterior-bar")).to_have_count(1)
     assert page.locator("#plot .likelihood-line").get_attribute("d").count("L") >= 20
