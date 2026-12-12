@@ -280,8 +280,13 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     page.context.on("request", lambda request: traffic.append((request.method, request.url)))
     page.goto(web_server + "research.html", wait_until="domcontentloaded")
     expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
+    expect(page.locator("#policy-strip")).to_be_visible()
     public_files = {url.split("/")[-1] for _, url in traffic if "/assets/data/" in url}
-    assert public_files == {"conditional-lookup.json", "prediction-plots.json"}
+    assert public_files == {
+        "conditional-lookup.json",
+        "prediction-plots.json",
+        "pooled-reflex-abg.json",
+    }
     initial_requests = len(traffic)
     page.locator("#advanced > summary").click()
     expect(page.locator("#bounds")).to_be_visible()
