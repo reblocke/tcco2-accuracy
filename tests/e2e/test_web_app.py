@@ -67,7 +67,7 @@ def test_public_trinetx_full_grid_and_release_boundary(page, web_server, width):
     page.goto(web_server)
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-overview")).to_be_visible()
-    expect(page.locator("#policy-explorer > summary")).to_be_visible()
+    expect(page.locator("#policy-strip")).to_be_visible()
     traffic = []
     page.on("request", lambda req: traffic.append((req.method, req.url)))
     page.get_by_role("link", name="Quick calculator", exact=True).click()
@@ -280,8 +280,13 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     page.context.on("request", lambda request: traffic.append((request.method, request.url)))
     page.goto(web_server + "research.html", wait_until="domcontentloaded")
     expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
+    expect(page.locator("#policy-strip")).to_be_visible()
     public_files = {url.split("/")[-1] for _, url in traffic if "/assets/data/" in url}
-    assert public_files == {"conditional-lookup.json", "prediction-plots.json"}
+    assert public_files == {
+        "conditional-lookup.json",
+        "prediction-plots.json",
+        "pooled-reflex-abg.json",
+    }
     initial_requests = len(traffic)
     page.locator("#advanced > summary").click()
     expect(page.locator("#bounds")).to_be_visible()

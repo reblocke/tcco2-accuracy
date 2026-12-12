@@ -32,56 +32,65 @@ def policy_url(tmp_path_factory):
     shutil.copytree(ROOT / "web", site, ignore=shutil.ignore_patterns("py", "data"))
     stage_web_python(ROOT, web_dir=site)
     with _serve_web(directory) as url:
-        yield url + "/tcco2-accuracy/research.html"
+        yield url + "/tcco2-accuracy/index.html"
 
 
-def open_policy(page, *, touch=False):
-    disclosure = page.locator("#policy-explorer > summary")
-    expect(disclosure).to_be_visible()
-    if touch:
-        disclosure.tap()
-    else:
-        disclosure.focus()
-        page.keyboard.press("Enter")
+def policy_choice(page, strategy):
+    return page.locator(f'input[name="policy-strategy"][value="{strategy}"]')
 
 
-def test_public_policy_release_on_pages_subpath(browser, policy_url):
+def policy_range_label(page, strategy):
+    return page.locator(f'label:has(input[value="{strategy}"]) .policy-choice-range')
+
+
+@pytest.mark.parametrize("width", [1280, 375])
+def test_public_policy_release_on_pages_subpath(browser, policy_url, width):
     # Read the approved artifact independently. The browser reaches the static site without routes.
     published = (ROOT / "models/pages" / ASSET).read_bytes()
     rows = json.loads(published)["policies"]
     # The public screenshots from visual QA are the review evidence for this release.
     # Keep response bodies out of replay archives; synthetic tests exercise the same UI with traces.
-    with browser.new_context() as context:
+    with browser.new_context(viewport={"width": width, "height": 820}) as context:
         page = context.new_page()
         requests = []
         page.on("request", lambda request: requests.append((request.method, request.url)))
-        page.goto(policy_url)
-        expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
-        expect(page.locator("#policy-explorer > summary")).to_be_visible()
-        prediction_assets = {url.split("/")[-1] for _, url in requests if "/assets/data/" in url}
-        assert prediction_assets == {"conditional-lookup.json", "prediction-plots.json"}
-        page.fill("#explainer-reading", "65")
-        page.select_option("#explainer-setting", "pft")
-        assert not any(url.endswith(ASSET) for _, url in requests)
-
-        policy_asset_url = policy_url.replace("research.html", "assets/data/" + ASSET)
+        policy_asset_url = policy_url.replace("index.html", "assets/data/" + ASSET)
         with page.expect_response(policy_asset_url) as result:
-            open_policy(page)
+            page.goto(policy_url)
         assert result.value.ok
         assert hashlib.sha256(result.value.body()).digest() == hashlib.sha256(published).digest()
-        select = page.locator("#policy-strategy")
-        expect(select).to_have_value("abg_all")
+        expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
+        expect(policy_choice(page, "cap_5")).to_be_checked()
+        expect(page.locator(STRIP)).to_be_visible()
+        expect(page.locator(OUTCOMES)).to_be_visible()
         expect(page.locator("#policy-view")).to_be_visible()
         assert [request for request in requests if request[1].endswith(ASSET)] == [
             ("GET", policy_asset_url)
         ]
-        assert select.locator("option").evaluate_all("items => items.map(item => item.value)") == [
+        radios = page.get_by_role("group", name="Reflex ABG strategy").get_by_role("radio")
+        assert radios.evaluate_all("items => items.map(item => item.value)") == [
             row["id"] for row in rows
         ]
+        for row in rows:
+            if not row["id"].startswith("cap_"):
+                continue
+            _, lower, upper = next(run for run in region_runs(row) if run[0] == "refer")
+            label = policy_range_label(page, row["id"])
+            expect(label).to_have_text(f"ABG at {lower}–{upper} mmHg")
+            expect(label).to_be_visible()
+            bounds = label.bounding_box()
+            assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width
+
+        prediction_assets = {url.split("/")[-1] for _, url in requests if "/assets/data/" in url}
+        assert prediction_assets == {"conditional-lookup.json", "prediction-plots.json", ASSET}
+        page.fill("#explainer-reading", "65")
+        page.select_option("#explainer-setting", "pft")
         loaded = list(requests)
         context.set_offline(True)
         for row in rows:
-            select.select_option(row["id"])
+            choice = policy_choice(page, row["id"])
+            choice.check()
+            expect(choice).to_be_checked()
             for metric, label in METRIC_LABELS.items():
                 result = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
                 lower, median, upper = row["outcomes"][metric]
@@ -95,9 +104,8 @@ def test_public_policy_release_on_pages_subpath(browser, policy_url):
             assert_marks(page, row)
         expect(page.locator("#explainer-reading")).to_have_value("65")
         expect(page.locator("#explainer-setting")).to_have_value("pft")
-        policy_choice = select.input_value()
         page.click("#explainer-reset")
-        expect(select).to_have_value(policy_choice)
+        expect(policy_choice(page, rows[-1]["id"])).to_be_checked()
         assert requests == loaded
 
 
@@ -212,14 +220,17 @@ def test_mobile_controls_and_sections_are_independent(new_context, policy_url):
         page.on("request", lambda request: requested.append((request.method, request.url)))
         page.goto(policy_url)
         expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
-        open_policy(page, touch=True)
-        select = page.locator("#policy-strategy")
+        baseline = policy_choice(page, "cap_5")
+        expect(baseline).to_be_checked()
         expect(page.locator("#policy-view")).to_be_visible()
         before = list(requested)
         ctx.set_offline(True)
-        select.focus()
-        page.keyboard.press("End")
-        expect(select).to_have_value("fixed_35_55")
+        baseline.focus()
+        page.keyboard.press("ArrowRight")
+        expect(policy_choice(page, "cap_10")).to_be_checked()
+        final = policy_choice(page, "fixed_35_55")
+        final.tap()
+        expect(final).to_be_checked()
         expect(page.locator("#explainer-reading")).to_have_value("47")
         expect(page.locator("#explainer-setting")).to_have_value("all")
         strip = page.locator(STRIP).inner_html()
@@ -229,17 +240,15 @@ def test_mobile_controls_and_sections_are_independent(new_context, policy_url):
         page.fill("#explainer-reading", "65")
         page.select_option("#explainer-setting", "pft")
         page.locator("#explainer-tails").get_by_role("button", name="Highlight ≥52 mmHg").click()
-        expect(select).to_have_value("fixed_35_55")
+        expect(final).to_be_checked()
         assert strip == page.locator(STRIP).inner_html()
         assert results == page.locator(OUTCOMES).inner_text()
-        select.select_option("cap_1")
+        policy_choice(page, "cap_1").check()
         expect(page.locator("#explainer-reading")).to_have_value("65")
         expect(page.locator("#explainer-setting")).to_have_value("pft")
         expect(page.locator("#explainer-tails button[aria-pressed=true]")).to_have_accessible_name(
             "Highlight ≥52 mmHg"
         )
-        page.locator("#policy-explorer > summary").tap()
-        open_policy(page, touch=True)
         assert requested == before
         assert not urlsplit(page.url).query
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -256,7 +265,6 @@ def test_bad_policy_keeps_prediction(page, policy_url, failure, status):
     payload = b"{}" if failure == "incorrect hash" else None
     mock_policy(page, document=document, response_bytes=payload, status=status)
     page.goto(policy_url)
-    open_policy(page)
     expect(page.locator("#policy-status")).to_contain_text(
         re.compile("unavailable|could not|verif|fail", re.I)
     )
@@ -274,12 +282,17 @@ def test_policy_survives_bad_prediction_and_preserves_partial_intervals(page, po
     row["positive"] = [100, 100]
     row["outcomes"]["misses"][0] = None
     row["outcomes"]["falsePositives"][2] = None
+    singleton, empty = document["policies"][2:4]
+    singleton["negative"], singleton["positive"] = [20, 49], [51, 100]
+    empty["negative"], empty["positive"] = [20, 49], [50, 100]
     mock_policy(page, document=document)
     page.route("**/assets/data/conditional-lookup.json", lambda route: route.fulfill(body=b"{}"))
     page.goto(policy_url)
     expect(page.locator("#explainer-status")).to_contain_text(re.compile("verif|unavailable", re.I))
-    open_policy(page)
-    page.select_option("#policy-strategy", row["id"])
+    expect(policy_range_label(page, row["id"])).to_have_text("ABG at 20–99 mmHg")
+    expect(policy_range_label(page, singleton["id"])).to_have_text("ABG at 50 mmHg")
+    expect(policy_range_label(page, empty["id"])).to_have_text("ABG outside 20–100 mmHg")
+    policy_choice(page, row["id"]).check()
     assert_strip(page, row)
     assert_marks(page, row)
     for metric in ("misses", "falsePositives"):
@@ -303,7 +316,7 @@ def test_static_exhibits_remain_available(browser, policy_url, javascript):
         page.goto(policy_url)
         if javascript:
             expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
-        expect(page.locator("#policy-explorer")).to_be_hidden()
+        expect(page.locator("#policy-view")).to_be_hidden()
         expect(page.locator("#reflex-abg a[href*='referral-tables']")).to_be_visible()
         assert not any(url.endswith(ASSET) for url in requested)
 
@@ -312,9 +325,8 @@ def test_wrong_graphics_fail_even_with_correct_numbers(page, policy_url):
     doc = synthetic_policy()
     mock_policy(page, document=doc)
     page.goto(policy_url)
-    open_policy(page)
     row = next(r for r in doc["policies"] if r["id"] == "fixed_40_50")
-    page.select_option("#policy-strategy", row["id"])
+    policy_choice(page, row["id"]).check()
     assert_strip(page, row)
     assert_marks(page, row)
     for selector, check, transform in [

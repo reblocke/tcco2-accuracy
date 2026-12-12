@@ -11,7 +11,7 @@ the calculator shows the median, 95% prediction interval, and probabilities at o
 above 45 and 52 mmHg. Choose All settings, Critical Care Billing, ED/inpatient, or ambulatory.
 The reference population comprises patients who undergo arterial blood gas testing in TriNetX.
 
-- [Explore what a TcCO₂ of 47 mmHg tells us across settings](https://reblocke.github.io/tcco2-accuracy/#results-across-settings)
+- [Compare predicted PaCO₂ across TcCO₂ readings and settings](https://reblocke.github.io/tcco2-accuracy/#results-across-settings)
 - [Compare seven reflex ABG strategies in All settings](https://reblocke.github.io/tcco2-accuracy/#reflex-abg)
 - [Open the Quick calculator with a blank reading](https://reblocke.github.io/tcco2-accuracy/calculator.html)
 - [Use the advanced calculator with a local prior](https://reblocke.github.io/tcco2-accuracy/#advanced)
@@ -77,10 +77,11 @@ network access for the locked dependencies and browser CDNs. Run the following
 from the repository root. It creates a fresh temporary clone and keeps its
 virtual environment, dependency cache, and staged public web assets there;
 the source checkout is not staged. The server remains active until `Ctrl-C`.
-At <http://127.0.0.1:8000/>, the research companion opens with the worked 47 mmHg
-example. Compare the same reading across settings, open the seven-strategy
-reflex ABG comparison, or use the advanced calculator for a local prior.
-Choose **Quick calculator** to start with a blank reading.
+At <http://127.0.0.1:8000/>, change the observed TcCO₂ or reference population
+to see the predicted PaCO₂. The homepage also shows which TcCO₂ readings
+prompt a confirmatory ABG under each of seven strategies and the modeled
+outcomes per 100 testing occasions. Choose **Quick calculator** to start
+with a blank reading.
 
 ```bash
 (

@@ -185,8 +185,9 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
   stale private priors, and checks lookup, plot, and policy bytes against the release contract.
 - Browser checks cover the four-stratum table without JavaScript, exact lookup selection, inclusive 45 and 52 mmHg tails, range and threshold highlighting, legacy lookup compatibility, input invalidation, client-side privacy, and Python-worker parity with twenty offline conditional reference cases.
 - The research companion tests cover linked readings and settings, partially held predictions,
-  and failed release checks. The reflex ABG tests cover lazy loading, policy checksum and schema
-  failures, and continued availability of the prediction and policy views when the other view fails.
+  and failed release checks. The reflex ABG tests cover loading the policy comparison with
+  the homepage, selecting a strategy, policy checksum and schema failures, and availability
+  of the prediction and policy views when the other view fails.
 - After a Pages release, use the [live smoke test](DEPLOY_PAGES.md#verify-the-live-deployment)
   to check the deployed user paths and approved asset bytes. These checks establish software
   behavior. Independent prediction coverage, threshold calibration, and clinical impact remain unmeasured.

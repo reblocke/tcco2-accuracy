@@ -113,7 +113,6 @@ export function predictionModel(release, setting, reading, options = {}) {
     compareSettings: options.compareSettings,
     active: options.active,
     onThresholdChange: options.onThresholdChange,
-    showLikelihood: options.showLikelihood,
   };
   if (!release.plots) return model;
   const group = release.plots.groups[setting];

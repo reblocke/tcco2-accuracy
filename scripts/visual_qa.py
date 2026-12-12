@@ -123,13 +123,10 @@ def _capture_research_companion(page, device):
 def _capture_released_reflex_policy(page, device):
     """Capture the approved 5% policy through the ordinary, unmodified research page."""
     section = page.locator("#reflex-abg")
-    section.locator("#policy-explorer > summary").click()
-    section.locator("#try-policy").click()
-    assert section.locator("#policy-strategy").input_value() == "cap_5"
+    section.locator('#policy-strategy input[value="cap_5"]:checked').wait_for()
     assert section.locator("#policy-outcomes circle").count() == 4
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     section.screenshot(path=OUTPUT_DIR / f"{device}-pooled-reflex-abg-5pct.png")
-    section.locator("#policy-explorer > summary").click()
 
 
 def main() -> None:

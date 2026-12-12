@@ -112,7 +112,6 @@ export function showDistribution(host, model, tailHost) {
   const forward = kind === "agreement",
     summary = kind === "summary";
   const conditional = !forward && !summary;
-  const likelihoodPanel = conditional && model.showLikelihood !== false;
   const smooth = dense || (model.display && x.length > 1);
   // The demo uses quarter-mmHg bins. Other smooth curves are already densities.
   const displayX = smooth && model.display ? model.display.x : x;
@@ -239,8 +238,10 @@ export function showDistribution(host, model, tailHost) {
     const series = forward
       ? [["density", "Predictive density"]]
       : [
-          ["mass", model.view ? "After the TcCO₂ reading (posterior)" : "Posterior"],
-          ["prior", model.view ? "Before the TcCO₂ reading (prior)" : "Prior"],
+          ["mass", model.compareSettings ? "Predicted PaCO₂ (posterior)"
+            : model.view ? "After the TcCO₂ reading (posterior)" : "Posterior"],
+          ["prior", model.compareSettings ? "Reference PaCO₂ (prior)"
+            : model.view ? "Before the TcCO₂ reading (prior)" : "Prior"],
         ];
     for (const [cls, text] of series) html(legend, "span", text, cls);
   } else {
@@ -307,7 +308,7 @@ export function showDistribution(host, model, tailHost) {
       right = width - (forward || summary || model.display ? 14 : 39);
     const top = 52,
       bottom = summary ? 82 : 190,
-      axis = likelihoodPanel ? bottom + 108 : bottom,
+      axis = conditional ? bottom + 108 : bottom,
       height = axis + 48;
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     const text = (x, y, str, anchor = "middle", cls = "") =>
@@ -481,11 +482,11 @@ export function showDistribution(host, model, tailHost) {
           class: "prior-dot",
         });
     }
-    if (likelihoodPanel) {
+    if (conditional) {
       text(
         left,
         bottom + 27,
-        model.compareSettings ? "Relative likelihood of the reading (unitless)"
+        model.compareSettings ? "Relative likelihood of TcCO₂ (unitless)"
           : model.view ? "Relative likelihood of the reading" : model.display
           ? "Relative likelihood at observed values"
           : "Relative likelihood",
@@ -591,6 +592,8 @@ export function showDistribution(host, model, tailHost) {
       });
     }
     const info = [];
+    if (model.compareSettings)
+      info.push("Relative likelihood shows how well each PaCO₂ explains the observed TcCO₂. Its peak is scaled to 1.");
     if (conditional && !model.view) {
       const coverage = (weights) => percent(shown.reduce((s, i) => s + weights[i], 0));
       info.push("The view from " + value(lo) + " to " + value(hi) +
@@ -653,8 +656,8 @@ export function showDistribution(host, model, tailHost) {
           ? "Density " + value(density[selectedIndex]) + " per mmHg"
           : model.view ? "Posterior " + value(posteriorDensity[selectedIndex]) +
             " · Prior " + value(priorDensity[selectedIndex]) + " per mmHg" +
-            (likelihoodPanel ? " · Relative likelihood " +
-              (likelihood == null ? "outside verified grid" : value(likelihood)) : "")
+            " · Relative likelihood " +
+            (likelihood == null ? "outside verified grid" : value(likelihood))
           : (model.display
               ? "Observed value · Posterior mass "
               : "Posterior ") +

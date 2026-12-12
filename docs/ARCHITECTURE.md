@@ -21,9 +21,9 @@ The repository-root `analysis/` package verifies cached scientific inputs, selec
 
 ## Static App
 
-- `research.js` links the worked prediction, overview across readings, and arterial distribution on the homepage. `paired.js` runs the Quick calculator at `calculator.html`.
+- `research.js` links the predicted PaCO₂, the plots across TcCO₂ readings and the arterial distribution on the homepage. `paired.js` runs the Quick calculator at `calculator.html`.
 - `public-prediction.js` verifies and loads the approved lookup and rounded drawing coordinates for both pages. `distribution.js` renders their shared SVG chart.
-- `reflex-policy.js` loads the approved pooled policy summary when the reader opens the comparison. The policy selector updates its display regions and modeled outcomes independently of the prediction controls.
+- `reflex-policy.js` loads the approved pooled policy summary with the homepage. The seven strategy choices update the device-display regions and modeled outcomes independently of the prediction controls.
 - `lookup.js` handles the synthetic example and local summary lookup. `app.js` passes advanced prior uploads to `web/pyodide_worker.js`, which runs Python with a setting-specific public agreement kernel.
 - The research page also explains signed disagreement for a future paired observation. [Web app methods and controls](WEB_APP.md)
 

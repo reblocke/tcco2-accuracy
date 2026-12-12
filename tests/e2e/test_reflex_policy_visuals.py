@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 from reflex_policy_fixture import mock_policy
+from test_reflex_abg import policy_choice
 
 from scripts.visual_qa import _serve_web
 
@@ -54,15 +55,15 @@ def test_synthetic_policy_visuals(new_context, layout, width):
     page = context.new_page()
     mock_policy(page)
     with _serve_web() as site:
-        page.goto(site + "/research.html")
+        page.goto(site + "/index.html")
         exhibit = page.locator("#reflex-abg")
         expect(exhibit.locator("#synthetic-policy-notice")).to_contain_text("invented")
-        page.locator("#policy-explorer > summary").click()
-        selector = page.locator("#policy-strategy")
+        expect(policy_choice(page, "cap_5")).to_be_checked()
         OUTPUT.mkdir(parents=True, exist_ok=True)
         for strategy in ("cap_5", "fixed_40_50", "abg_all"):
-            selector.select_option(strategy)
-            expect(selector).to_have_value(strategy)
+            choice = policy_choice(page, strategy)
+            choice.check()
+            expect(choice).to_be_checked()
             expect(exhibit.locator("#policy-strip")).to_be_visible()
             expect(exhibit.locator("#policy-outcomes")).to_be_visible()
             # Keep the strip, its text equivalent, and all outcome columns within the viewport.
