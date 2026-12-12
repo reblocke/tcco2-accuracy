@@ -4,7 +4,7 @@
 1. Keep the Python package in `src/tcco2_accuracy/` as the numerical source of truth.
 2. Keep scientific and workflow tests in `tests/`.
 3. Serve the public app as static GitHub Pages from `web/`.
-4. Stage Python and canonical CSV assets with `scripts/stage_web_python.py`.
+4. Stage allowlisted Python and released data assets with `scripts/stage_web_python.py`.
 5. Use affected checks for local changes; documentation-only edits need reference checks and `git diff --check`. Use `make verify` for broad integration and release verification.
 
 ## Completed Engineering Gate
@@ -36,8 +36,8 @@ boundaries.
    cluster resampling, draw-aligned joint uncertainty, exact aggregate schemas, run-manifest
    generation, development-contract labeling, and Monte Carlo stability gates.
 2. Preserve the closed downstream safety gates: missing groups fail closed, tail calculations are
-   stable, conditional truth uses original values, scientific inputs fail closed, the browser
-   defaults to likelihood-only, and exact/reconstructable restricted-derived outputs stay outside
+   stable, conditional truth uses original values, and scientific inputs fail closed. Keep
+   the public browser on the approved summary lookup. Exact or reconstructable restricted-derived outputs stay outside
    the tracked tree and Pages. Keep `docs/data_release_contract.json` authoritative and resolve every
    `HUMAN REVIEW REQUIRED` field in `docs/restricted_data_provenance.template.json` before any
    restricted-data release review.
@@ -56,9 +56,13 @@ outside this repository verification boundary.
 
 The [offline future-setting workflow](FUTURE_SETTING.md) has distinct records for source adjudication, actual fitting, predictive integration, synthetic recovery, public candidates, private application and human review. Inspect the run manifest for each stratum's evidence status. The pre-fit ledger uses the final Simon steady-state figure for the overall class and records its handling of repeated pairs.
 
-### Pages preview for the four public fits
+<a id="pages-preview-for-the-four-public-fits"></a>
 
-On November 15, 2026, the [live calculator](https://reblocke.github.io/tcco2-accuracy/) completed its default calculation with method `agreement_natural_log_tau2_direct_v1`. Its worker fetched `bootstrap_params.csv` and `conway_studies.csv`. The deployed Python manifest contains the legacy contract and omits the future-setting module. The current branch uses the same browser worker and staging manifest. The live runtime check and screenshot are in `.pytest_tmp/e2e/live-applet-audit/`. [Successful Pages deployment](https://github.com/reblocke/tcco2-accuracy/actions/runs/36619691711)
+### Historical November 2026 Pages preview for the four public fits
+
+On November 15, 2026, the deployed calculator used method `agreement_natural_log_tau2_direct_v1`. Its worker fetched `bootstrap_params.csv` and `conway_studies.csv`, and its manifest contained the legacy contract. The runtime check and screenshot are in `.pytest_tmp/e2e/live-applet-audit/`. [November 15 Pages deployment](https://github.com/reblocke/tcco2-accuracy/actions/runs/36619691711)
+
+The plan below records the work proposed at that point. For the released calculator, research companion, and advanced prior-upload route, see the [current app documentation](WEB_APP.md) and [deployment guide](DEPLOY_PAGES.md).
 
 1. **Build the four-stratum comparison for review.** Generate one public summary from the accepted overall fit in `public-main-simon-2003` and the ICU, acute respiratory failure and lung-function fits in `public-adjudicated-v2`. Verify each manifest, candidate status and output checksum. Keep the full-precision endpoints, quantity, units, membership, method and source revision in the summary. Show all four rows in the initial page before Pyodide loads. Group the two Conway columns and the two corrected legacy columns under their respective headings. Emphasize the central 95% predictive interval for one new paired observation. Define the signed difference (arterial minus transcutaneous, mmHg) and outer confidence envelope next to the table. Include the overall membership difference (75 adjudicated units versus 76 legacy rows). On narrow screens, keep each stratum together with its labeled intervals. Keep the custom-study and bootstrap calculator offline.
 2. **Package the fitted distribution for interactive use.** The five interval pairs per stratum suffice for the table. The calculator needs each stratum's posterior-averaged density and CDF. Generate a compact, versioned representation offline from the same accepted draws. Benchmark transfer size, load time and memory on a mobile browser. Compare its log density, CDF and quantiles against the [native Python calculation](../src/tcco2_accuracy/core/future_setting.py), including asymmetric tails. Specify how the evaluator handles offsets outside any lookup grid and how it certifies numerical precision on the supplied prior. If these checks cannot be met for an input, explain the limitation and clear that result. Stage only the reviewed public assets and Python evaluator through the [staging script](../scripts/stage_web_python.py) and [release contract](data_release_contract.json).

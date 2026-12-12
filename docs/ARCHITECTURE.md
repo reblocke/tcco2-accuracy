@@ -20,14 +20,12 @@ Tests live under `tests/core/`, `tests/contracts/`, `tests/workflows/`, and
 The repository-root `analysis/` package verifies cached scientific inputs, selects the active policies and builds private figures, tables and their manifest. Pure model calculations live under `src/tcco2_accuracy/core/`. The [reproduction guide](../REPRODUCE.md) distinguishes the public fixture, empirical manuscript build and separate release commands.
 
 ## Static App
-The app under `web/` is static HTML/CSS/JS. It uses:
-- `web/assets/js/lookup.js` for exact conditional row selection and the variance display.
-- `web/assets/js/app.js` for UI state, uploads, worker messages, and SVG rendering.
-- `web/pyodide_worker.js` for Pyodide initialization and Python execution.
-- `web/assets/data/` for generated staged public models and comparison data.
-- `web/assets/py/` for generated staged Python source copied from an explicit allowlist.
 
-The homepage displays approved conditional summary rows and rounded fixed-grid plotting coordinates. The advanced calculator uses uploaded priors and a setting-specific public kernel in the Python worker. The research page also explains signed disagreement for a future paired observation.
+- `paired.js` runs the homepage calculator. `research.js` links the worked prediction, the overview across readings, and the arterial distribution on the research page.
+- `public-prediction.js` verifies and loads the approved lookup and rounded drawing coordinates for both pages. `distribution.js` renders their shared SVG chart.
+- `reflex-policy.js` loads the approved pooled policy summary when the reader opens the comparison. The policy selector updates its display regions and modeled outcomes independently of the prediction controls.
+- `lookup.js` handles the synthetic example and local summary lookup. `app.js` passes advanced prior uploads to `web/pyodide_worker.js`, which runs Python with a setting-specific public agreement kernel.
+- The research page also explains signed disagreement for a future paired observation. [Web app methods and controls](WEB_APP.md)
 
 ## Staging
 `scripts/stage_web_python.py` copies only the browser-required Python allowlist
@@ -36,9 +34,10 @@ which records the bundle checksum and staged assets. The page pins the upload sc
 `web/assets/py/` and `web/assets/data/` files are ignored by git and should not
 be edited by hand.
 
-Staged assets:
-- The approved conditional lookup, rounded prediction plots, synthetic lookup, agreement summary and four public NPZ disagreement kernels
-- Python source files required by the browser contract
+The staged data comprise the approved conditional lookup, rounded prediction
+plots, pooled reflex ABG summary, synthetic lookup, agreement summary, and four
+public NPZ agreement kernels. The separate Python allowlist provides the browser
+contract. [Deployment and asset names](DEPLOY_PAGES.md) · [Release contract](data_release_contract.json)
 
 ## Data Strategy
 The default conditional predictions come from the checksum-approved four-setting TriNetX summary lookup. Exact priors and full curves stay private. The advanced route processes uploaded priors client-side. Approved offline outputs belong in `.pytest_tmp/`, `.tmp/` or an explicitly approved external private workspace. Normalized restricted-derived weights can reconstruct the source distribution. [Release contract](data_release_contract.json)

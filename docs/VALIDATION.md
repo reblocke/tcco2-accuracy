@@ -174,15 +174,22 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
   manuscript or described as corrected until the downstream regeneration gate is complete.
 
 ### Browser contract and static app
-- Purpose: verify that the Pages app calls the Python source of truth through a JSON-safe contract.
+- Purpose: check that the public views use the approved summary releases and that
+  the advanced calculator calls the Python source of truth through a JSON-safe contract.
 - Invariants: `tests/contracts/test_browser_contract.py` compares contract outputs to
   `predict_paco2_from_tcco2`, verifies likelihood-only default behavior, requires an explicit
   synthetic prior for prior-weighted mode, and rejects malformed study/prior uploads and stale
   parameter provenance. Direct Python API tests retain default-mode and missing-prior checks
   because the browser supplies or validates those arguments before calling the API.
 - Staging: `tests/contracts/test_stage_web_python.py` enforces the public-data allowlist, removes
-  stale private priors, and checks deployed parameter bytes against the canonical artifact.
+  stale private priors, and checks lookup, plot, and policy bytes against the release contract.
 - Browser checks cover the four-stratum table without JavaScript, exact lookup selection, inclusive 45 and 52 mmHg tails, range and threshold highlighting, legacy lookup compatibility, input invalidation, client-side privacy, and Python-worker parity with twenty offline conditional reference cases.
+- The research companion tests cover linked readings and settings, partially held predictions,
+  and failed release checks. The reflex ABG tests cover lazy loading, policy checksum and schema
+  failures, and continued availability of the prediction and policy views when the other view fails.
+- After a Pages release, use the [live smoke test](DEPLOY_PAGES.md#verify-the-live-deployment)
+  to check the deployed user paths and approved asset bytes. These checks establish software
+  behavior. Independent prediction coverage, threshold calibration, and clinical impact remain unmeasured.
 - Scientific claim: browser-facing outputs are a serialization of the authoritative Python model, not
   a separate JavaScript implementation.
 - Version gate: canonical parameter assets must contain exactly one current method revision and
@@ -217,7 +224,7 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
   It accepts in-memory data only, writes nothing, and does not alter this legacy profile or public
   artifacts.
 - Restricted-derived prior or exact-count regeneration is allowed only under `.pytest_tmp/`,
-  `.tmp/`, or an explicitly approved external private workspace. The browser stages the public agreement kernels and the synthetic lookup.
+  `.tmp/`, or an explicitly approved external private workspace. [Public staging allowlist](data_release_contract.json)
 - Retained rounded/aggregate downstream files remain frozen historical comparators, not
   release-approved outputs. No PaCO2-dependent result was regenerated, promoted, or unfrozen in
   this governance wave.

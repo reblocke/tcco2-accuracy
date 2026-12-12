@@ -2,8 +2,8 @@
 
 ## Conway study table
 
-- Canonical Conway table: `Data/conway_studies.csv` is the operational promotion/staging source;
-  `Data/conway_studies.xlsx` is its human-editable review mirror. Contract tests require semantic
+- Canonical Conway table: `Data/conway_studies.csv` supplies the artifact promotion workflow.
+  The human-editable mirror is `Data/conway_studies.xlsx`. Contract tests require semantic
   equality within `1e-12`.
 - Template for future additions: `Data/conway_studies_template.xlsx`.
 - Count fallback for the Conway export workflow: `Data/data_counts.csv`.

@@ -47,7 +47,7 @@ App behavior:
 - Grouped parameters fail closed when a requested mapped group is missing; the public calculator uses the matched predictive kernel.
 
 Current tracked public/reference data:
-- Data/conway_studies.csv is the operational canonical promotion and browser-staging source; Data/conway_studies.xlsx is its human-editable review mirror. They must remain semantically equal.
+- Data/conway_studies.csv supplies the canonical artifact promotion workflow. Data/conway_studies.xlsx is its semantically equivalent review mirror. The current Pages allowlist is in docs/data_release_contract.json.
 - The five files in artifacts/ belong to the pinned November release. Custom study tables or bootstrap settings must use scratch output such as .pytest_tmp/public-agreement-candidate.
 - The corrected-provisional public agreement artifacts and frozen legacy downstream artifacts are enumerated in artifacts/STATUS.md.
 - docs/data_release_contract.json is the machine-readable current-tree, Pages, and public-history release contract.
@@ -68,7 +68,9 @@ Governance scope:
 Repository map:
 - src/tcco2_accuracy/core/: pure numerical/statistical code.
 - src/tcco2_accuracy/: I/O, contracts, wrappers, reporting, and workflow modules.
+- analysis/, manuscript/, archive/: current manuscript build and exhibit guide, and historical replay instructions.
 - web/: static GitHub Pages app.
+- models/pages/: approved app summaries, drawing coordinates, and release records.
 - scripts/: staging, artifact, and data-prep commands.
 - tests/: scientific regression, workflow, contract, and browser E2E tests.
 - docs/: architecture, data governance, validation, deployment, and decisions.
@@ -84,6 +86,7 @@ Agent cautions:
 - Validate CITATION.cff after citation edits.
 - Run make stage-web and browser/app tests after app or browser metadata changes.
 - Prefer E2E feature verification and retain isolated tests only for meaningful gaps in its assertions; follow the test-first rules in AGENTS.md. make e2e saves a result report and replayable traces under .pytest_tmp/e2e/.
+- After a Pages release, check the deployed revision and run the opt-in live smoke test documented in docs/DEPLOY_PAGES.md.
 
 - [Offline future-setting model and commands](docs/FUTURE_SETTING.md): posterior predictive disagreement and fixed empirical-prior inverse inference.
 

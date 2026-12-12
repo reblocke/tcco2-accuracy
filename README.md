@@ -14,6 +14,7 @@ The reference population comprises patients who undergo arterial blood gas testi
 - [Open the calculator](https://reblocke.github.io/tcco2-accuracy/)
 - [Explore what a TcCO₂ of 47 mmHg tells us across settings](https://reblocke.github.io/tcco2-accuracy/research.html#results-across-settings)
 - [Compare seven reflex ABG strategies in All settings](https://reblocke.github.io/tcco2-accuracy/research.html#reflex-abg)
+- [Use the advanced calculator with a local prior](https://reblocke.github.io/tcco2-accuracy/research.html#advanced)
 - [Read the methods](docs/WEB_APP.md) and [review the public data release](models/pages/conditional-release.json)
 
 The calculator is for research use. Individual prediction interval coverage and calibration of the probabilities of PaCO₂ ≥45 and ≥52 mmHg have not been tested in an independent cohort. Preliminary results were presented at ATS and CHEST in 2025. [Project scope](docs/DECISIONS.md#manuscript-scope-and-endpoint-inference-november-27-2026)
@@ -76,10 +77,10 @@ network access for the locked dependencies and browser CDNs. Run the following
 from the repository root. It creates a fresh temporary clone and keeps its
 virtual environment, dependency cache, and staged public web assets there;
 the source checkout is not staged. The server remains active until `Ctrl-C`.
-Open <http://127.0.0.1:8000> to enter a TcCO₂ reading. The research page links
-a worked prediction to the overview across readings and includes the agreement
-table and local prior tool. Check the setup output for dependency,
-port, or browser download errors.
+At <http://127.0.0.1:8000>, enter a TcCO₂ reading in the calculator. Follow the
+worked example to compare the same reading across settings. The research page
+also includes the seven-strategy reflex ABG comparison, the agreement table, and
+the advanced calculator for a local prior.
 
 ```bash
 (
@@ -95,9 +96,9 @@ make serve
 )
 ```
 
-The `serve` target first stages the Python allowlist and public
-future-setting kernels into the clone's `web/assets/py/` and
-`web/assets/data/`, then starts an HTTP server. Open the local URL in a
+The `serve` target stages the allowlisted Python files and public data into the
+clone's `web/assets/py/` and `web/assets/data/`, then starts an HTTP server.
+Open the local URL in a
 browser with Web Worker support. The public calculator reads precomputed results
 and draws the chart in the browser. The advanced upload tool uses Pyodide, NumPy,
 pandas and SciPy. XLSX parsing loads a spreadsheet reader on demand. The temporary
@@ -118,7 +119,7 @@ files are reproducible from commit `9211aec4`. The [review packet instructions](
 describe the checksum-verified replay and the separate endpoint confidence intervals.
 
 The XLSX study table is the human-editable review mirror; the semantically equivalent
-CSV is the operational source for canonical promotion and browser staging. PaCO2-dependent
+CSV is the operational source for canonical artifact promotion. PaCO2-dependent
 outputs remain frozen. A future full-profile private comparison requires an
 explicit approved restricted source and a fresh approved scratch/private output
 directory; it is not a promotion route. See [data governance](docs/DATA_GOVERNANCE.md)
@@ -148,8 +149,12 @@ The offline `tcco2_accuracy.workflows.downstream.run_downstream_analysis` API ac
 ```text
 src/tcco2_accuracy/core/   Pure numerical/statistical source of truth
 src/tcco2_accuracy/        I/O, contracts, wrappers, reporting, workflows
+analysis/                  Current manuscript figures and tables
+manuscript/                Manuscript exhibit guide
+archive/                   Historical reproduction routes
 tests/                     Core, workflow, contract, and browser tests
 web/                       Static GitHub Pages app
+models/pages/              Approved app summaries, plot coordinates, and release records
 scripts/                   Staging, artifact, and data-prep commands
 Data/                      Canonical public reference inputs and provenance
 artifacts/                 Small aggregate review/manuscript outputs
@@ -178,8 +183,8 @@ local-only or source-linked materials and are not part of the public branch tip.
 
 ## Data Access And Dictionary
 
-- The canonical Conway table is maintained as a human-editable XLSX review mirror and a
-  semantically equivalent CSV operational source for promotion and browser staging.
+- The canonical Conway table has a human-editable XLSX review mirror and a
+  semantically equivalent CSV source for artifact promotion.
 - Exact counts, binned distributions, and normalized weights derived from the restricted PaCO2
   source must not be tracked. Generate them only under `.pytest_tmp/`, `.tmp/`, or an explicitly
   approved external private workspace.
@@ -213,6 +218,9 @@ are not release-approved.
 
 Scientific validation targets are documented in `docs/VALIDATION.md`; current ticket states and
 their minimum completion evidence are maintained in `docs/PLAN.md`.
+
+After deployment, verify the published calculator and research companion with the
+[live Pages smoke test](docs/DEPLOY_PAGES.md#verify-the-live-deployment).
 
 Prefer E2E tests for feature verification; retain isolated checks only for meaningful failures
 those E2E assertions miss. Before adding an isolated test, enumerate the failure modes and write
