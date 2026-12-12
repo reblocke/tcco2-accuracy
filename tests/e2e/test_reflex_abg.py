@@ -245,6 +245,10 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
         baseline = policy_choice(page, "cap_5")
         expect(baseline).to_be_checked()
         expect(page.locator(HIST)).to_be_visible()
+        expect(page.locator("#overview-risk-caption")).to_contain_text("exact TcCO₂ reading")
+        expect(page.locator("#policy-histogram-caption")).to_contain_text(
+            "round to the same display"
+        )
         expect(page.locator(STRIP)).to_be_hidden()
         bars = page.locator(HIST + " rect[data-bin]")
         expect(bars).to_have_count(83)

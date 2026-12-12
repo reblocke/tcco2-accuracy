@@ -101,7 +101,7 @@
     <p class="overview-instruction" id="overview-instruction">Select a TcCO₂ value on either plot, or move the marker with the arrow keys.</p>
     <div id="explainer-overview">
       <figure><figcaption>Predicted PaCO₂ <span id="overview-pressure-caption">Median and 95% prediction interval, with the PaCO₂ reference density alongside the same arterial axis</span></figcaption><svg data-panel="pressure" role="slider" tabindex="0" aria-label="Select observed TcCO₂ on the arterial prediction plot" aria-valuemin="20" aria-valuemax="100" aria-describedby="overview-instruction overview-pressure-caption"></svg></figure>
-      <figure><figcaption>Arterial threshold probabilities <span>Probability of PaCO₂ ≥45 or ≥52 mmHg</span></figcaption><svg data-panel="probability" role="slider" tabindex="0" aria-label="Select observed TcCO₂ on the threshold probability plot" aria-valuemin="20" aria-valuemax="100" aria-describedby="overview-instruction"></svg></figure>
+      <figure><figcaption>Arterial threshold probabilities <span id="overview-risk-caption">Probability of PaCO₂ ≥45 or ≥52 mmHg at each exact TcCO₂ reading</span></figcaption><svg data-panel="probability" role="slider" tabindex="0" aria-label="Select observed TcCO₂ on the threshold probability plot" aria-valuemin="20" aria-valuemax="100" aria-describedby="overview-instruction overview-risk-caption"></svg></figure>
     </div>
     <p id="overview-selection" aria-live="polite" aria-atomic="true"></p>
   </section>
@@ -136,7 +136,7 @@
       <div class="policy-charts">
         <figure id="policy-histogram-figure" class="policy-figure" hidden>
           <figcaption>TcCO₂ displays and classification errors</figcaption>
-          <p id="policy-histogram-caption" class="policy-caption">Bar heights show posterior means per 100 eligible testing occasions. Hatching shows missed arterial positives and false-positive calls. The vertical line marks the selected TcCO₂ reading.</p>
+          <p id="policy-histogram-caption" class="policy-caption">Each bar groups readings that round to the same display. Heights show posterior means per 100 eligible testing occasions. Hatching shows missed arterial positives and false-positive calls. The vertical line marks the selected TcCO₂ reading.</p>
           <svg id="policy-histogram" role="img" aria-labelledby="policy-histogram-title" aria-describedby="policy-histogram-caption"></svg>
           <ul class="policy-histogram-key">
             <li class="policy-key missed">Missed arterial positive</li>
