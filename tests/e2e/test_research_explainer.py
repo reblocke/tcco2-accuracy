@@ -347,7 +347,7 @@ def test_partial_hold_preserves_other_quantities_and_breaks_series(page, compani
     lookup_bytes = json.dumps(document, separators=(",", ":")).encode()
     chart["lookup_sha256"] = hashlib.sha256(lookup_bytes).hexdigest()
     plot_bytes = json.dumps(chart, separators=(",", ":")).encode()
-    html = (ROOT / "web/research.html").read_text()
+    html = (ROOT / "web/index.html").read_text()
     for name, payload in [
         ("conditional-lookup.json", lookup_bytes),
         ("prediction-plots.json", plot_bytes),

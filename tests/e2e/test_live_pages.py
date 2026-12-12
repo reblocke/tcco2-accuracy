@@ -50,30 +50,14 @@ def test_live_calculator_and_research_companion(page, width):
         assert response.ok
     check_asset(lookup_response.value, LOOKUP)
     check_asset(plot_response.value, PLOTS)
-    reading = page.locator("#lookup-tc")
-    expect(reading).to_have_value("")
-    reading.fill("47")
-    expect(page.locator("#lookup-bounds")).to_have_text(interval(all_settings))
-    expect(page.locator("#lookup-estimates")).to_have_text(
-        f"Median {display_range(all_settings['quantiles'][1])} mmHg"
-    )
-    expect(page.locator("#lookup-tails .tail-value")).to_have_text(
-        [display_range(bounds, percent=True) for bounds in all_settings["probabilities"]]
-    )
-    expect(page.locator("#lookup-chart .posterior-line")).to_be_visible()
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
-        "Calculator overflows"
-    )
-
-    page.get_by_role("link", name="Explore the worked prediction example").click()
-    expect(page).to_have_url(SITE + "research.html#results-across-settings")
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-interval")).to_have_text(interval(all_settings))
+    expect(page.locator("#explainer-overview")).to_be_visible()
     page.locator("#explainer-setting").select_option("pft")
     expect(page.locator("#explainer-interval")).to_have_text(interval(ambulatory))
     expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
 
-    policy_url = SITE + "research.html#reflex-abg"
+    policy_url = SITE + "#reflex-abg"
     page.goto(policy_url)
     expect(page).to_have_url(policy_url)
     with page.expect_response(ASSETS + POLICY) as policy_response:
@@ -91,3 +75,28 @@ def test_live_calculator_and_research_companion(page, width):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
         "Companion overflows"
     )
+
+    page.get_by_role("link", name="Quick calculator", exact=True).click()
+    expect(page).to_have_url(SITE + "calculator.html")
+    reading = page.locator("#lookup-tc")
+    expect(reading).to_have_value("")
+    reading.fill("47")
+    expect(page.locator("#lookup-bounds")).to_have_text(interval(all_settings))
+    expect(page.locator("#lookup-estimates")).to_have_text(
+        f"Median {display_range(all_settings['quantiles'][1])} mmHg"
+    )
+    expect(page.locator("#lookup-tails .tail-value")).to_have_text(
+        [display_range(bounds, percent=True) for bounds in all_settings["probabilities"]]
+    )
+    expect(page.locator("#lookup-chart .posterior-line")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+        "Calculator overflows"
+    )
+    page.get_by_role("link", name="Research companion", exact=True).click()
+    expect(page).to_have_url(SITE)
+    expect(page.locator("#explainer-reading")).to_have_value("47")
+
+    legacy_url = SITE + "research.html#reflex-abg"
+    page.goto(legacy_url)
+    expect(page).to_have_url(legacy_url)
+    expect(page.locator("#policy-explorer > summary")).to_be_visible()

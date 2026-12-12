@@ -11,10 +11,10 @@ the calculator shows the median, 95% prediction interval, and probabilities at o
 above 45 and 52 mmHg. Choose All settings, Critical Care Billing, ED/inpatient, or ambulatory.
 The reference population comprises patients who undergo arterial blood gas testing in TriNetX.
 
-- [Open the calculator](https://reblocke.github.io/tcco2-accuracy/)
-- [Explore what a TcCO₂ of 47 mmHg tells us across settings](https://reblocke.github.io/tcco2-accuracy/research.html#results-across-settings)
-- [Compare seven reflex ABG strategies in All settings](https://reblocke.github.io/tcco2-accuracy/research.html#reflex-abg)
-- [Use the advanced calculator with a local prior](https://reblocke.github.io/tcco2-accuracy/research.html#advanced)
+- [Explore what a TcCO₂ of 47 mmHg tells us across settings](https://reblocke.github.io/tcco2-accuracy/#results-across-settings)
+- [Compare seven reflex ABG strategies in All settings](https://reblocke.github.io/tcco2-accuracy/#reflex-abg)
+- [Open the Quick calculator with a blank reading](https://reblocke.github.io/tcco2-accuracy/calculator.html)
+- [Use the advanced calculator with a local prior](https://reblocke.github.io/tcco2-accuracy/#advanced)
 - [Read the methods](docs/WEB_APP.md) and [review the public data release](models/pages/conditional-release.json)
 
 The calculator is for research use. Individual prediction interval coverage and calibration of the probabilities of PaCO₂ ≥45 and ≥52 mmHg have not been tested in an independent cohort. Preliminary results were presented at ATS and CHEST in 2025. [Project scope](docs/DECISIONS.md#manuscript-scope-and-endpoint-inference-november-27-2026)
@@ -37,7 +37,7 @@ The primary analysis predicts simultaneous PaCO₂ given an observed TcCO₂ in 
 | Goal | Start here |
 | --- | --- |
 | Build the two manuscript analyses | `make manuscript` with reviewed private inputs, or `make manuscript-smoke` with the public fixture. [Reproduction guide](REPRODUCE.md) |
-| Explore a conditional prediction | [Static calculator](https://reblocke.github.io/tcco2-accuracy/) · [Local setup](#quick-start) |
+| Explore a conditional prediction | [Research companion](https://reblocke.github.io/tcco2-accuracy/) · [Quick calculator](https://reblocke.github.io/tcco2-accuracy/calculator.html) · [Local setup](#quick-start) |
 | Review the manuscripts | Original Research and the standalone Short Report are private coauthor drafts. [Editorial crosswalk](manuscript/README.md) · [Earlier approved reading copies](works-in-progress/README.md) |
 | Reproduce a historical result | [Pinned analysis and Word routes](archive/README.md) · [Agreement artifact status](artifacts/STATUS.md) |
 | Use the research software | [Downstream API](#in-memory-downstream-implementation) · [Quality checks](#quality-checks) · [Data governance](docs/DATA_GOVERNANCE.md) |
@@ -77,10 +77,10 @@ network access for the locked dependencies and browser CDNs. Run the following
 from the repository root. It creates a fresh temporary clone and keeps its
 virtual environment, dependency cache, and staged public web assets there;
 the source checkout is not staged. The server remains active until `Ctrl-C`.
-At <http://127.0.0.1:8000>, enter a TcCO₂ reading in the calculator. Follow the
-worked example to compare the same reading across settings. The research page
-also includes the seven-strategy reflex ABG comparison, the agreement table, and
-the advanced calculator for a local prior.
+At <http://127.0.0.1:8000/>, the research companion opens with the worked 47 mmHg
+example. Compare the same reading across settings, open the seven-strategy
+reflex ABG comparison, or use the advanced calculator for a local prior.
+Choose **Quick calculator** to start with a blank reading.
 
 ```bash
 (
@@ -174,7 +174,7 @@ local-only or source-linked materials and are not part of the public branch tip.
 - Python remains the single source of truth for computation.
 - JavaScript handles controls, uploads, worker messaging, and plotting.
 - Enter a reading from 20 to 100 mmHg to see the median, 95% prediction interval for simultaneous PaCO₂ and probabilities at or above 45 and 52 mmHg. The chart compares the prior and posterior and shows the relative likelihood on an aligned axis.
-- [Research tools](https://reblocke.github.io/tcco2-accuracy/research.html#advanced) include the local prior calculator. The [supplement](works-in-progress/supplement.docx) gives the historical agreement comparison.
+- The [research tools](https://reblocke.github.io/tcco2-accuracy/#advanced) include the local prior calculator. The [supplement](works-in-progress/supplement.docx) gives the historical agreement comparison.
 - Custom-study and bootstrap calculations are offline.
 - User-entered values and uploads remain in the browser. The app has no backend,
   telemetry, persistence, or patient-value URLs.

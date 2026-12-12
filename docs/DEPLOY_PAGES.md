@@ -4,7 +4,7 @@
 
 GitHub Actions builds the site from `main` and publishes `web/` to GitHub Pages.
 The workflow checks public Git history against the release contract before
-staging the assets. [Pages workflow](../.github/workflows/pages.yml) · [Live calculator](https://reblocke.github.io/tcco2-accuracy/)
+staging the assets. [Pages workflow](../.github/workflows/pages.yml) · [Live research companion](https://reblocke.github.io/tcco2-accuracy/)
 
 ## Local parity
 
@@ -13,16 +13,18 @@ uv sync --locked
 make serve
 ```
 
-Open <http://127.0.0.1:8000/> and enter 47 mmHg with All settings selected.
-The released example shows a median simultaneous PaCO₂ of 44 mmHg, a central
+Open <http://127.0.0.1:8000/>. The companion starts at 47 mmHg with All settings
+selected and shows a median simultaneous PaCO₂ of 44 mmHg, a central
 95% prediction interval of 35–53 mmHg, and probabilities of 47% at or above
 45 mmHg and 5% at or above 52 mmHg.
 
-Follow the [worked prediction example](../web/research.html#results-across-settings)
-to compare settings at the same reading. Open the [reflex ABG comparison](../web/research.html#reflex-abg)
+Use the [worked prediction example](../web/index.html#results-across-settings)
+to compare settings at the same reading. Open the [reflex ABG comparison](../web/index.html#reflex-abg)
 to select among seven strategies in All settings. The research page also provides
 a [synthetic example](WEB_APP.md#local-tools-and-agreement-estimates) and an
-[advanced calculator](../web/research.html#advanced) for local CSV or XLSX priors.
+[advanced calculator](../web/index.html#advanced) for local CSV or XLSX priors.
+Choose **Quick calculator** for a blank reading at `calculator.html`. Existing
+`research.html` links still open the same sections of the companion.
 
 ## Staged assets
 
@@ -56,7 +58,8 @@ TCCO2_LIVE_PAGES=1 uv run --locked pytest -q tests/e2e/test_live_pages.py --trac
 ```
 
 The test uses the public 47 mmHg example at desktop and mobile widths. It checks
-the calculator, the linked setting change, the reflex ABG selector, and the
-bytes of the three approved data responses against the checkout. The command
+the companion at the homepage URL, the linked setting change, the reflex ABG
+selector, navigation to and from the Quick calculator, and a legacy deep link.
+It compares the three approved data responses against the checkout. The command
 records results in `.pytest_tmp/e2e/live-pages.xml`. Routine CI exercises a
 locally staged site. [Browser validation](VALIDATION.md#browser-contract-and-static-app)
