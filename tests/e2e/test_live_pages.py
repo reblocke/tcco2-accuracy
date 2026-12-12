@@ -45,11 +45,17 @@ def test_live_calculator_and_research_companion(page, width):
     with (
         page.expect_response(ASSETS + LOOKUP) as lookup_response,
         page.expect_response(ASSETS + PLOTS) as plot_response,
+        page.expect_response(ASSETS + POLICY) as policy_response,
     ):
         response = page.goto(SITE, wait_until="domcontentloaded")
         assert response.ok
     check_asset(lookup_response.value, LOOKUP)
     check_asset(plot_response.value, PLOTS)
+    check_asset(policy_response.value, POLICY)
+    expect(page.get_by_role("heading", level=1)).to_have_text(
+        "PaCO₂ prediction from observed TcCO₂"
+    )
+    expect(page.locator("#explainer-distribution .likelihood-line")).to_be_visible()
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-interval")).to_have_text(interval(all_settings))
     expect(page.locator("#explainer-overview")).to_be_visible()
@@ -60,17 +66,14 @@ def test_live_calculator_and_research_companion(page, width):
     policy_url = SITE + "#reflex-abg"
     page.goto(policy_url)
     expect(page).to_have_url(policy_url)
-    with page.expect_response(ASSETS + POLICY) as policy_response:
-        page.locator("#policy-explorer > summary").click()
-    check_asset(policy_response.value, POLICY)
     expect(page.locator("#policy-view")).to_be_visible()
-    strategy = page.locator("#policy-strategy")
-    expect(strategy).to_have_value("abg_all")
-    assert strategy.locator("option").evaluate_all("opts => opts.map(opt => opt.value)") == [
+    choices = page.locator("#policy-strategy").get_by_role("radio")
+    assert choices.evaluate_all("radios => radios.map(r => r.value)") == [
         row["id"] for row in policies
     ]
-    strategy.select_option("cap_5")
-    expect(page.locator("#policy-rationale")).to_contain_text("at most 5%")
+    expect(page.locator('#policy-strategy input[value="cap_5"]')).to_be_checked()
+    page.locator('#policy-strategy input[value="fixed_40_50"]').check()
+    expect(page.locator("#policy-regions")).to_contain_text("40–50")
     expect(page.locator("#policy-outcomes [data-metric='misses']")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
         "Companion overflows"
@@ -99,4 +102,4 @@ def test_live_calculator_and_research_companion(page, width):
     legacy_url = SITE + "research.html#reflex-abg"
     page.goto(legacy_url)
     expect(page).to_have_url(legacy_url)
-    expect(page.locator("#policy-explorer > summary")).to_be_visible()
+    expect(page.locator("#policy-strip")).to_be_visible()

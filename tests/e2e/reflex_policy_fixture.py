@@ -82,7 +82,8 @@ def mock_policy(page, *, document=None, response_bytes=None, status=200, pin_pre
         assert count == 1
         route.fulfill(response=response, body=html)
 
-    page.route("**/research.html", install_pin)
+    for name in ("index.html", "research.html"):
+        page.route("**/" + name, install_pin)
     page.route(
         "**/assets/data/" + ASSET,
         lambda route: route.fulfill(

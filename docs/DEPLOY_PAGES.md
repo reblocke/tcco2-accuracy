@@ -13,16 +13,17 @@ uv sync --locked
 make serve
 ```
 
-Open <http://127.0.0.1:8000/>. The companion starts at 47 mmHg with All settings
-selected and shows a median simultaneous PaCO₂ of 44 mmHg, a central
-95% prediction interval of 35–53 mmHg, and probabilities of 47% at or above
-45 mmHg and 5% at or above 52 mmHg.
+Open <http://127.0.0.1:8000/>. The prediction starts at 47 mmHg with All settings
+selected. The distribution plot shows PaCO₂ before and after accounting for the
+reading, with relative likelihood below it. Change the reference population to
+compare predictions at the same reading. [Prediction controls](../web/index.html#results-across-settings)
 
-Use the [worked prediction example](../web/index.html#results-across-settings)
-to compare settings at the same reading. Open the [reflex ABG comparison](../web/index.html#reflex-abg)
-to select among seven strategies in All settings. The research page also provides
-a [synthetic example](WEB_APP.md#local-tools-and-agreement-estimates) and an
-[advanced calculator](../web/index.html#advanced) for local CSV or XLSX priors.
+The homepage displays all seven confirmatory ABG strategy choices and the
+referral and outcome plots as soon as the policy summary loads. Selecting a
+strategy updates both plots. [Reflex ABG comparison](../web/index.html#reflex-abg)
+
+The research page also provides a synthetic example and an advanced calculator
+for local CSV or XLSX priors. [Local tools](WEB_APP.md#local-tools-and-agreement-estimates) · [Advanced calculator](../web/index.html#advanced)
 Choose **Quick calculator** for a blank reading at `calculator.html`. Existing
 `research.html` links still open the same sections of the companion.
 
@@ -35,7 +36,7 @@ the Python allowlist into `web/assets/py/` and these public assets into
 | Asset | Use |
 | --- | --- |
 | `conditional-lookup.json` and `prediction-plots.json` | Approved four-setting TriNetX summaries and rounded drawing coordinates for the calculator and the prediction companion |
-| `pooled-reflex-abg.json` | Approved All settings policy summary loaded when the reader opens the comparison |
+| `pooled-reflex-abg.json` | Approved All settings policy summary loaded with the homepage |
 | `synthetic-lookup.json` | Illustrative predictions under an invented arterial prior |
 | `summary.json` and `main.npz`, `icu.npz`, `arf.npz`, `lft.npz` | Agreement comparison and public kernels used by the advanced calculator |
 

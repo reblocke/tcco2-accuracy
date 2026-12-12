@@ -105,6 +105,7 @@ def test_pinned_private_chart_at_summary_path_never_reaches_pages(checkout):
         "receipt",
         "receipt_identity",
         "disclosure",
+        "missing_disclosure",
     ],
 )
 def test_policy_staging_rejects_unapproved_bytes_paths_or_receipt(checkout, tmp_path, defect):
@@ -130,6 +131,9 @@ def test_policy_staging_rejects_unapproved_bytes_paths_or_receipt(checkout, tmp_
     elif defect == "disclosure":
         page = checkout / "web/index.html"
         page.write_text(page.read_text().replace(receipt["disclosure"], "A different statement."))
+    elif defect == "missing_disclosure":
+        page = checkout / "web/index.html"
+        page.write_text(page.read_text().replace('id="policy-disclosure"', 'id="other-note"'))
     if defect in {"receipt", "receipt_identity"}:
         receipt_file.write_text(json.dumps(receipt))
         if defect != "receipt_identity":

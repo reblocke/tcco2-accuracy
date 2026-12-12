@@ -305,3 +305,7 @@ Open the companion at the existing Pages homepage URL so readers can find the
 linked plots and reflex ABG explorer. Offer the blank-input Quick calculator at
 `calculator.html`. Stage an identical companion at `research.html` so published
 links still reach their intended sections. [Deployment guide](DEPLOY_PAGES.md)
+
+## December 11, 2026 — Prediction and policy displays
+
+Show the relative likelihood beneath the reference and predicted PaCO₂ distributions. It shares their pressure axis and uses its own unitless scale. Display the seven confirmatory ABG strategy choices, the referral regions and the outcomes per 100 occasions when the homepage loads so readers can compare definitions of a borderline reading. [Companion display](WEB_APP.md#the-research-companion)

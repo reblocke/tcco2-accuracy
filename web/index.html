@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>What does a TcCO₂ reading tell us? · Research companion</title>
+    <title>PaCO₂ prediction from observed TcCO₂ · Research companion</title>
     <meta
       name="description"
-      content="Compare paired PaCO₂ predictions across readings and settings and explore the research methods."
+      content="PaCO₂ prediction intervals by TcCO₂ reading and reference population, with modeled outcomes of confirmatory arterial blood gas testing."
     />
     <link rel="canonical" href="https://reblocke.github.io/tcco2-accuracy/" />
-    <meta property="og:title" content="What does a TcCO₂ reading tell us?" />
+    <meta property="og:title" content="PaCO₂ prediction from observed TcCO₂" />
     <meta
       property="og:description"
-      content="Explore paired arterial predictions, their uncertainty, and modeled reflex ABG policies."
+      content="PaCO₂ prediction intervals and modeled outcomes of confirmatory arterial blood gas testing."
     />
     <meta property="og:url" content="https://reblocke.github.io/tcco2-accuracy/" />
     <meta property="og:type" content="website" />
@@ -28,7 +28,7 @@
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "CO₂ agreement and conditional inference",
+        "name": "PaCO₂ prediction from observed TcCO₂",
         "applicationCategory": "ResearchApplication",
         "operatingSystem": "Web browser",
         "url": "https://reblocke.github.io/tcco2-accuracy/",
@@ -55,11 +55,11 @@
 <main class="wrap research-page">
 <article id="results-across-settings" aria-labelledby="prediction">
   <div class="story-intro">
-    <h1 id="prediction">What does a TcCO₂ reading tell us?</h1>
-    <p>Start with a skin reading of <strong>47 mmHg</strong>. What arterial CO₂ values would we expect at the same moment? Explore the prediction for patients who underwent arterial blood gas testing for possible hypercapnia.</p>
+    <h1 id="prediction">PaCO₂ prediction from observed TcCO₂</h1>
+    <p>The model estimates a 95% prediction interval for PaCO₂ from the observed TcCO₂ and the distribution of arterial blood gas (ABG) PaCO₂ values in the selected population. It uses a meta-analysis of agreement between paired measurements from studies reviewed by <a href="https://doi.org/10.1136/thoraxjnl-2017-211466">Conway et al.</a> (73 studies, 2,817 participants).</p>
   </div>
 
-  <section id="prediction-example" aria-label="From skin measurement to arterial prediction" hidden>
+  <section id="prediction-example" aria-label="Prediction for the observed TcCO₂" hidden>
     <div class="example-controls">
       <div class="reading-control">
         <label for="explainer-reading">Observed TcCO₂</label>
@@ -74,51 +74,86 @@
       <div class="setting-control"><label for="explainer-setting">Reference population</label>
         <select id="explainer-setting"><option value="all">All settings</option><option value="icu">Critical Care Billing</option><option value="ed_inp">ED/noncritical inpatient</option><option value="pft">Ambulatory</option></select>
       </div>
-      <button id="explainer-reset" class="story-link" type="button">Reset example</button>
+      <button id="explainer-reset" class="story-link" type="button">Reset</button>
     </div>
     <p id="explainer-status" role="status"></p>
     <div id="explainer-findings" class="prediction-layout" hidden>
       <div class="reading-summary">
-        <h2>Simultaneous PaCO₂</h2>
+        <h2>Predicted PaCO₂</h2>
         <div id="explainer-result" aria-live="polite" aria-atomic="true">
           <p class="estimate"><span>Median</span><strong id="explainer-median"></strong></p>
-          <p class="estimate"><span>Central 95% prediction interval</span><strong id="explainer-interval"></strong></p>
+          <p class="estimate"><span>95% prediction interval</span><strong id="explainer-interval"></strong></p>
         </div>
         <p class="threshold-question">How likely is PaCO₂ to reach each threshold?</p>
         <div id="explainer-tails"></div>
         <p class="threshold-hint">Select a threshold to shade its part of the curve.</p>
       </div>
       <div class="reading-figure">
-        <h3>Before and after the skin reading</h3>
+        <h3>Reference and predicted PaCO₂ distributions</h3>
         <div id="explainer-distribution"></div>
-        <p id="explainer-interpretation"></p>
+        <p><strong id="explainer-interpretation"></strong></p>
       </div>
     </div>
-    <details id="explainer-method"><summary>How does the reading change the prediction?</summary>
-      <p>The dashed curve shows the arterial CO₂ distribution in the selected population. The model gives more weight to arterial values that better explain the observed skin reading under the setting’s agreement model. The solid curve shows the resulting prediction for one simultaneous arterial value.</p>
-      <label class="likelihood-control"><input id="explainer-likelihood" type="checkbox"> Show the relative likelihood of this reading on a separate axis</label>
-      <p>The likelihood is unitless and peaks at one. The distribution curves show probability density per mmHg. The shaded tail represents arterial values at or above the selected threshold. The reported probability includes values outside the visible window.</p>
-      <p>Each patient contributes equal total weight across eligible arterial records on their first testing day. All settings is indexed independently, and patients can appear in multiple setting-specific populations. Critical Care Billing identifies encounters by billing records. The ED/noncritical inpatient and Ambulatory predictions borrow agreement evidence from acute respiratory failure and lung-function studies, respectively. Applying a prediction elsewhere assumes that both its arterial distribution and its agreement evidence fit the new population.</p>
-    </details>
   </section>
 
   <section id="reading-overview" class="story-section" hidden>
-    <h2>What changes with the setting or the reading?</h2>
-    <p>Keep the reading fixed and compare <button type="button" class="inline-action" id="compare-setting">Ambulatory at this reading</button>. Each setting has its own arterial reference population and its own agreement evidence.</p>
-    <p id="setting-comparison"></p>
-    <div class="overview-heading"><h3>Across observed TcCO₂ readings</h3><span id="overview-setting"></span></div>
-    <p class="overview-instruction" id="overview-instruction">Move the vertical marker on either plot to select a whole-number reading. You can also use the arrow keys.</p>
+    <div class="overview-heading"><h2>ABG PaCO₂ values predicted from observed TcCO₂ values</h2><span id="overview-setting"></span></div>
+    <p class="overview-instruction" id="overview-instruction">Select a TcCO₂ value on either plot, or move the marker with the arrow keys.</p>
     <div id="explainer-overview">
-      <figure><figcaption>Simultaneous PaCO₂ <span>Median and central 95% prediction interval</span></figcaption><svg data-panel="pressure" role="slider" tabindex="0" aria-label="Select observed TcCO₂ on the arterial prediction plot" aria-valuemin="20" aria-valuemax="100" aria-describedby="overview-instruction"></svg></figure>
+      <figure><figcaption>Predicted PaCO₂ <span>Median and 95% prediction interval</span></figcaption><svg data-panel="pressure" role="slider" tabindex="0" aria-label="Select observed TcCO₂ on the arterial prediction plot" aria-valuemin="20" aria-valuemax="100" aria-describedby="overview-instruction"></svg></figure>
       <figure><figcaption>Arterial threshold probabilities <span>Probability of PaCO₂ ≥45 or ≥52 mmHg</span></figcaption><svg data-panel="probability" role="slider" tabindex="0" aria-label="Select observed TcCO₂ on the threshold probability plot" aria-valuemin="20" aria-valuemax="100" aria-describedby="overview-instruction"></svg></figure>
     </div>
     <p id="overview-selection" aria-live="polite" aria-atomic="true"></p>
-    <p class="reading-contrast">Try the ED/noncritical inpatient example at <button type="button" class="inline-action" data-ed-reading="35">35 mmHg</button> and <button type="button" class="inline-action" data-ed-reading="80">80 mmHg</button>. How much wider is the range of plausible arterial values at the higher reading?</p>
+  </section>
+
+  <section id="reflex-abg" class="story-section policy-story">
+    <h2>Confirmatory ABGs and classification errors by borderline TcCO₂ range</h2>
+    <p>Across all settings, the model compares testing everyone with six policies that use a confirmatory ABG for borderline TcCO₂ readings. Within the 20–100 mmHg display range, readings below the borderline range count as negative for PaCO₂ ≥45 mmHg and readings above it count as positive.</p>
+    <p id="policy-status" role="status"></p>
+    <div id="policy-view" hidden>
+      <fieldset id="policy-strategy">
+        <legend>Reflex ABG strategy</legend>
+        <div class="policy-choices">
+          <label><input type="radio" name="policy-strategy" value="abg_all"> ABG for all</label>
+          <label><input type="radio" name="policy-strategy" value="cap_1"> <span>1% wrong-call cap<small class="policy-choice-range"></small></span></label>
+          <label><input type="radio" name="policy-strategy" value="cap_5" checked> <span>5% wrong-call cap<small class="policy-choice-range"></small></span></label>
+          <label><input type="radio" name="policy-strategy" value="cap_10"> <span>10% wrong-call cap<small class="policy-choice-range"></small></span></label>
+          <label><input type="radio" name="policy-strategy" value="cap_15"> <span>15% wrong-call cap<small class="policy-choice-range"></small></span></label>
+          <label><input type="radio" name="policy-strategy" value="fixed_40_50"> ABG for 40–50 mmHg</label>
+          <label><input type="radio" name="policy-strategy" value="fixed_35_55"> ABG for 35–55 mmHg</label>
+        </div>
+      </fieldset>
+      <p id="policy-rationale"></p>
+      <figure class="policy-figure">
+        <figcaption>Displayed TcCO₂ ranges for each decision</figcaption>
+        <svg id="policy-strip" viewBox="0 0 810 20" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="policy-ticks" aria-hidden="true"><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+        <div class="policy-axis-label">Displayed TcCO₂ (mmHg)</div>
+        <div id="policy-regions" aria-live="polite" aria-atomic="true"></div>
+        <p class="policy-overflow">Displays below 20 or above 100 mmHg also refer for an ABG.</p>
+      </figure>
+      <figure class="policy-figure">
+        <figcaption>Modeled outcomes per 100 eligible testing occasions</figcaption>
+        <p class="policy-caption">Points show posterior medians for the All settings population. Lines show pointwise 95% credible intervals. Each row uses the same patient-weighted denominator. ABGs potentially averted are relative to testing everyone.</p>
+        <div id="policy-outcomes"></div>
+      </figure>
+      <p id="policy-disclosure" class="note">These strategies use a whole-number device display. The model integrates over the readings that round to that display. Each strategy assumes a usable TcCO₂ and a timely, definitive ABG whenever it calls for referral. Outcomes are modeled per 100 eligible testing occasions. Actual ABG use, arterial punctures, calibration and clinical impact were unmeasured.</p>
+    </div>
+    <p class="policy-fallback">The manuscript compares testing everyone, four rules allowing a 1%, 5%, 10% or 15% modeled chance of a wrong call at each classified display, and two rules that refer displays from 40–50 or 35–55 mmHg, inclusive. Held, unclassified and off-grid displays go to an ABG.</p>
+    <p class="policy-fallback">For every 100 eligible, patient-weighted occasions with a usable skin reading, the analysis estimates referrals, ABGs potentially averted, missed arterial positives and false-positive calls. It assumes a timely, definitive ABG after referral. Actual changes in ABG use and new arterial punctures were unmeasured.</p>
+    <p class="story-source"><a href="https://github.com/reblocke/tcco2-accuracy/blob/main/ANALYSIS_SPEC.md">Seven manuscript strategies</a> · <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/referral-tables.md">Earlier reviewed policy tables</a></p>
+  </section>
+
+  <section id="explainer-method" class="story-section" aria-labelledby="model-title">
+    <h2 id="model-title">How the model predicts PaCO₂</h2>
+    <p>The reference distribution comes from TriNetX patients who underwent ABG testing and met the study criteria for possible hypercapnia. Each patient contributes equal weight across their eligible results on their first testing day in the selected setting. The model weights each arterial value by how often it occurs in that population and how likely it is to give the observed TcCO₂. The prediction interval describes the expected range for one simultaneous PaCO₂ in a new setting with similar patients. It accounts for variation in paired measurements within studies and for differences in average bias and variability between studies.</p>
+    <details><summary>Agreement studies by reference population</summary>
+      <p>All settings uses the overall agreement model. Critical Care Billing uses intensive care studies, ED/noncritical inpatient uses acute respiratory failure studies, and Ambulatory uses lung function studies. These predictions assume that agreement in the studies applies to the selected population. Billing records identify critical care encounters. All settings uses each patient’s first eligible day overall. A patient can contribute to more than one setting-specific population.</p>
+    </details>
   </section>
 
   <noscript>
-    <p id="static-example">At TcCO₂ 47 mmHg in All settings, the model predicts a median 44 mmHg and a central 95% prediction interval of 35 to 53 mmHg for simultaneous PaCO₂. The chance of PaCO₂ ≥45 mmHg is 47%, and the chance of PaCO₂ ≥52 mmHg is 5%.</p>
-    <p>The reviewed figure below shows predictions across readings in all four settings. Enable JavaScript to explore an individual reading.</p>
+    <p>The manuscript figure shows predictions for all four settings. Enable JavaScript to select a reading or a testing policy.</p>
   </noscript>
   <details id="reviewed-figure" class="source-disclosure" open><summary>Full manuscript prediction figure and caption</summary>
 <figure class="prediction-overview">
@@ -129,53 +164,6 @@
   </details>
   <p class="story-source"><a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/cohort-and-prediction.md">Cohort and example predictions</a> · <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/classification-figure.png">Threshold probabilities with 95% credible bands</a></p>
   <p class="note">Research use only. Individual prediction interval coverage and threshold calibration have not been tested in an independent cohort with paired measurements.</p>
-
-  <section id="reflex-abg" class="story-section policy-story">
-    <h2>When could a skin reading spare an arterial test?</h2>
-    <p>A reflex strategy makes a negative or positive call about PaCO₂ ≥45 mmHg for some whole-number device displays and refers the rest for an arterial blood gas (ABG). Each display represents a one-mmHg rounding bin. The prediction above conditions on an exact reading.</p>
-    <details id="policy-explorer" hidden>
-      <summary>Explore the seven strategies in All settings</summary>
-      <p id="policy-status" role="status"></p>
-      <div id="policy-view" hidden>
-        <div class="policy-choice">
-          <div><label for="policy-strategy">Reflex ABG strategy</label>
-            <select id="policy-strategy">
-              <option value="abg_all">ABG for all</option>
-              <optgroup label="Maximum wrong-call risk at each classified display">
-                <option value="cap_1">1% wrong-call cap</option>
-                <option value="cap_5">5% wrong-call cap</option>
-                <option value="cap_10">10% wrong-call cap</option>
-                <option value="cap_15">15% wrong-call cap</option>
-              </optgroup>
-              <optgroup label="Fixed referral window">
-                <option value="fixed_40_50">ABG for 40–50 mmHg</option>
-                <option value="fixed_35_55">ABG for 35–55 mmHg</option>
-              </optgroup>
-            </select>
-          </div>
-          <p id="policy-prompt">Start with testing everyone. <button id="try-policy" class="inline-action" type="button">Try the 5% cap</button> to see which displays still call for an ABG and how often each error occurs.</p>
-          <p id="policy-rationale" hidden></p>
-        </div>
-        <figure class="policy-figure">
-          <figcaption>Which device displays trigger an ABG?</figcaption>
-          <svg id="policy-strip" viewBox="0 0 810 20" preserveAspectRatio="none" aria-hidden="true"></svg>
-          <div class="policy-ticks" aria-hidden="true"><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
-          <div class="policy-axis-label">Displayed TcCO₂ (mmHg)</div>
-          <div id="policy-regions" aria-live="polite" aria-atomic="true"></div>
-          <p class="policy-overflow">Displays below 20 or above 100 mmHg also refer for an ABG.</p>
-        </figure>
-        <figure class="policy-figure">
-          <figcaption>What happens per 100 eligible testing occasions?</figcaption>
-          <p class="policy-caption">Points show posterior medians in All settings. Lines show pointwise 95% credible intervals. Each row uses the same patient-weighted denominator. ABGs potentially averted are relative to testing everyone.</p>
-          <div id="policy-outcomes"></div>
-        </figure>
-        <p class="note">These strategies use a whole-number device display. The model integrates over the readings that round to that display. Each strategy assumes a usable TcCO₂ and a timely, definitive ABG whenever it calls for referral. Outcomes are modeled per 100 eligible testing occasions. Actual ABG use, arterial punctures, calibration and clinical impact were unmeasured.</p>
-      </div>
-    </details>
-    <p class="policy-fallback">The manuscript compares testing everyone, four rules allowing a 1%, 5%, 10% or 15% modeled chance of a wrong call at each classified display, and two rules that refer displays from 40–50 or 35–55 mmHg, inclusive. Held, unclassified and off-grid displays go to an ABG.</p>
-    <p class="policy-fallback">For every 100 eligible, patient-weighted occasions with a usable skin reading, the analysis estimates referrals, ABGs potentially averted, missed arterial positives and false-positive calls. It assumes a timely, definitive ABG after referral. Actual changes in ABG use and new arterial punctures were unmeasured.</p>
-    <p class="story-source"><a href="https://github.com/reblocke/tcco2-accuracy/blob/main/ANALYSIS_SPEC.md">Seven manuscript strategies</a> · <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/referral-tables.md">Earlier reviewed policy tables</a></p>
-  </section>
 </article>
 <details id="lookup-tools"><summary>Synthetic example and local lookup files</summary>
 <section aria-label="Research lookups" class="predict">

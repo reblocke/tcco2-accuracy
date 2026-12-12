@@ -126,8 +126,10 @@ def _verified_policy(repo: Path, release: dict, page: str) -> bytes:
         r"[0-9a-f]{40}", receipt.get("source_revision", "")
     ):
         raise ValueError("Pooled policy receipt disagrees with the release")
-    panel = re.search(r'<div id="policy-view"[^>]*>(.*?)</details>', page, re.S)
-    disclosure = re.findall(r'<p class="note">([^<]*)</p>', panel[1]) if panel else []
+    panel = re.search(r'<div id="policy-view"[^>]*>(.*?)</section>', page, re.S)
+    disclosure = (
+        re.findall(r'<p id="policy-disclosure" class="note">([^<]*)</p>', panel[1]) if panel else []
+    )
     if len(disclosure) != 1 or unescape(disclosure[0]) != receipt.get("disclosure"):
         raise ValueError("Pooled policy disclosure differs from release approval")
     doc = json.loads(content)

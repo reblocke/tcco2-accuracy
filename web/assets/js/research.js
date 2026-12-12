@@ -6,8 +6,6 @@ const element = (id) => document.getElementById(id);
 const readingInput = element("explainer-reading");
 const slider = element("explainer-slider");
 const settings = element("explainer-setting");
-const methods = element("explainer-method");
-const likelihood = element("explainer-likelihood");
 const distribution = element("explainer-distribution");
 const tails = element("explainer-tails");
 const manuscript = element("reviewed-figure");
@@ -36,25 +34,30 @@ function rangeLabels(row) {
 
 function changeThreshold(threshold) {
   selection.threshold = threshold;
-  describePrediction();
   renderOverview();
 }
 
-function describePrediction() {
-  const { setting, reading, threshold } = selection;
-  const row = release.lookup?.groups[setting]?.rows[reading - 20];
+function describePrediction(model) {
   const caption = element("explainer-interpretation");
-  if (!row || !release.plots) {
+  if (!model) {
     caption.textContent = "";
     return;
   }
-  const bracket = row.report.probabilities[threshold === 45 ? 0 : 1];
-  const probability = bracket
-    ? "the modeled chance of arterial CO₂ reaching " + threshold + " mmHg is " + reportLabel(bracket, true) + "."
-    : "the probability at " + threshold + " mmHg did not meet the reporting criterion.";
-  const band = row.report.quantiles[0] && row.report.quantiles[2]
-    ? " The light band spans the middle 95% of predicted arterial values." : "";
-  caption.textContent = "At a skin reading of " + reading + " mmHg, " + probability + band;
+  const [lower, median, upper] = model.report.quantiles;
+  const intro = `With an observed TcCO₂ value of ${model.tc} mmHg, `;
+  const center = median ? `the predicted median PaCO₂ is ${reportLabel(median)} mmHg` : "";
+  const interval = lower && upper
+    ? `a 95% prediction interval of ${reportLabel(lower)} to ${reportLabel(upper)} mmHg`
+    : "";
+  if (center && interval) {
+    caption.textContent = intro + `${center}, with ${interval}.`;
+  } else if (center) {
+    caption.textContent = intro + `${center}. The interval is unresolved.`;
+  } else if (interval) {
+    caption.textContent = intro + `the model gives ${interval} for PaCO₂. The median is unresolved.`;
+  } else {
+    caption.textContent = intro + "the predicted median PaCO₂ and its prediction interval are unresolved.";
+  }
 }
 
 function renderOverview() {
@@ -69,15 +72,6 @@ function renderOverview() {
 
   const label = settingName(setting);
   const row = rows[reading - 20];
-  const compareKey = setting === "all" ? "pft" : "all";
-  const compareLabel = settingName(compareKey);
-  const compareRow = release.lookup.groups[compareKey].rows[reading - 20];
-  const probabilityIndex = threshold === 45 ? 0 : 1;
-  const probability = (r) => reportLabel(r.report.probabilities[probabilityIndex], true);
-  element("compare-setting").textContent = compareLabel + " at this reading";
-  element("setting-comparison").textContent =
-    "At " + reading + " mmHg, the modeled chance of PaCO₂ ≥" + threshold + " mmHg is " +
-    probability(row) + " (" + label + ") and " + probability(compareRow) + " (" + compareLabel + ").";
   element("overview-setting").textContent = label;
   const values = rangeLabels(row);
   const risks = row.report.probabilities.map((pair) => reportLabel(pair, true));
@@ -98,13 +92,11 @@ function render() {
     compareSettings: true,
     active: threshold,
     onThresholdChange: changeThreshold,
-    showLikelihood: methods.open && likelihood.checked,
   });
   const loading = release.lookup ? "" : "Loading predictions…";
   element("explainer-status").textContent = release.error || (valid ? loading : "Choose a whole-number reading from 20 to 100 mmHg.");
   element("explainer-findings").hidden = !model;
   element("explainer-findings").classList.toggle("summary-only", Boolean(model && !release.plots));
-  likelihood.disabled = !model || !release.plots;
   if (model) {
     const values = rangeLabels(model);
     element("explainer-median").textContent = values.median;
@@ -115,7 +107,7 @@ function render() {
   }
   distribution.closest(".reading-figure").hidden = !release.plots;
   showDistribution(distribution, model, tails);
-  describePrediction();
+  describePrediction(model);
   renderOverview();
 }
 
@@ -128,23 +120,9 @@ settings.addEventListener("change", () => {
   selection.setting = settings.value;
   render();
 });
-likelihood.addEventListener("change", render);
-methods.addEventListener("toggle", () => { if (likelihood.checked) render(); });
-element("compare-setting").addEventListener("click", () => {
-  selection.setting = selection.setting === "all" ? "pft" : "all";
-  render();
-});
-for (const button of document.querySelectorAll("[data-ed-reading]")) {
-  button.addEventListener("click", () => {
-    selection.setting = "ed_inp";
-    chooseReading(Number(button.dataset.edReading));
-  });
-}
 element("explainer-reset").addEventListener("click", () => {
   selection.setting = "all";
   selection.threshold = 45;
-  likelihood.checked = false;
-  methods.open = false;
   showDistribution(distribution, null, tails);
   chooseReading(47);
 });

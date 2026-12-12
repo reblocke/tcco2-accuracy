@@ -1,9 +1,9 @@
 import { verifiedPublicAsset } from "./public-prediction.js";
 
 const asset = "pooled-reflex-abg.json";
-const panel = document.getElementById("policy-explorer");
 const view = document.getElementById("policy-view");
-const select = document.getElementById("policy-strategy");
+const choices = document.getElementById("policy-strategy");
+const radios = choices.querySelectorAll("input");
 const status = document.getElementById("policy-status");
 const metricLabels = {
   referrals: "ABG referrals",
@@ -15,11 +15,11 @@ const callLabels = { negative: "Negative call", refer: "Obtain ABG", positive: "
 
 function checkedPolicies(document) {
   if (document.version !== "pooled_reflex_abg_v1" || document.setting !== "all" ||
-      !Array.isArray(document.policies) || document.policies.length !== select.options.length)
+      !Array.isArray(document.policies) || document.policies.length !== radios.length)
     throw Error("Unsupported policy summary.");
   const policies = new Map(document.policies.map((row) => [row.id, row]));
-  for (const option of select.options) {
-    const row = policies.get(option.value);
+  for (const radio of radios) {
+    const row = policies.get(radio.value);
     if (!row) throw Error("Missing strategy.");
     for (const side of ["negative", "positive"]) {
       const run = row[side];
@@ -58,19 +58,27 @@ function svgElement(name, attributes) {
   return node;
 }
 
+function referralRange(row) {
+  const from = (row.negative?.[1] ?? 19) + 1;
+  const to = (row.positive?.[0] ?? 101) - 1;
+  return from <= to ? [from, to] : null;
+}
+
+function displayInterval(range) {
+  return range[0] === range[1] ? String(range[0]) : range.join("–");
+}
+
 function renderStrip(row) {
   const strip = document.getElementById("policy-strip");
   const labels = document.getElementById("policy-regions");
-  const from = (row.negative?.[1] ?? 19) + 1;
-  const to = (row.positive?.[0] ?? 101) - 1;
-  const regions = { negative: row.negative, refer: from <= to ? [from, to] : null, positive: row.positive };
+  const regions = { negative: row.negative, refer: referralRange(row), positive: row.positive };
   // Put boundaries halfway between integer displays; 20 and 100 are full cells.
   strip.replaceChildren();
   labels.replaceChildren();
   for (const [call, range] of Object.entries(regions)) {
     const label = document.createElement("span");
     label.className = "policy-key " + call;
-    const interval = range ? (range[0] === range[1] ? range[0] : range.join("–")) : "none";
+    const interval = range ? displayInterval(range) : "none";
     label.textContent = callLabels[call] + " · " + interval;
     labels.append(label);
     if (!range) continue;
@@ -119,49 +127,37 @@ function renderOutcomes(row) {
   outcomes.append(scale);
 }
 
-function enableExplorer(hash) {
-  let policies;
-  let loading = false;
-  const render = () => {
-    const row = policies.get(select.value);
-    const baseline = row.id === "abg_all";
-    const rationale = document.getElementById("policy-rationale");
-    document.getElementById("policy-prompt").hidden = !baseline;
-    rationale.hidden = baseline;
-    if (row.id.startsWith("cap_")) {
-      const cap = row.id.slice(4) + "%";
-      rationale.textContent = "At each display classified from TcCO₂ alone, the modeled chance of a wrong call is at most " + cap + ". Displays that do not qualify trigger an ABG.";
-    } else if (!baseline) {
-      rationale.textContent = "This rule uses a fixed referral window. Both ends of the window trigger an ABG.";
+async function enableExplorer(hash) {
+  status.textContent = "Loading the pooled policy summary…";
+  try {
+    const policies = checkedPolicies(await verifiedPublicAsset(asset, hash));
+    for (const radio of radios) {
+      const label = radio.closest("label").querySelector(".policy-choice-range");
+      if (!label) continue;
+      const range = referralRange(policies.get(radio.value));
+      label.textContent = range ? "ABG at " + displayInterval(range) + " mmHg" : "ABG outside 20–100 mmHg";
     }
-    renderStrip(row);
-    renderOutcomes(row);
-  };
-  select.addEventListener("change", render);
-  document.getElementById("try-policy").addEventListener("click", () => {
-    select.value = "cap_5";
+    const render = () => {
+      const row = policies.get(choices.querySelector("input:checked").value);
+      const rationale = document.getElementById("policy-rationale");
+      if (row.id === "abg_all") {
+        rationale.textContent = "Everyone receives an ABG. The comparison uses this strategy to estimate how many ABGs the other strategies might avert.";
+      } else if (row.id.startsWith("cap_")) {
+        const cap = row.id.slice(4) + "%";
+        rationale.textContent = "At each display classified from TcCO₂ alone, the modeled chance of a wrong call is at most " + cap + ". Displays that do not qualify trigger an ABG.";
+      } else {
+        rationale.textContent = "This rule uses a fixed referral window. Both ends of the window trigger an ABG.";
+      }
+      renderStrip(row);
+      renderOutcomes(row);
+    };
     render();
-    select.focus();
-  });
-  panel.hidden = false;
-  panel.addEventListener("toggle", async () => {
-    if (!panel.open || policies || loading) return;
-    loading = true;
-    status.textContent = "Loading the pooled policy summary…";
-    try {
-      policies = checkedPolicies(await verifiedPublicAsset(asset, hash));
-      select.value = "abg_all";
-      render();
-      view.hidden = false;
-      status.textContent = "";
-    } catch {
-      policies = undefined;
-      view.hidden = true;
-      status.textContent = "The policy summary could not be verified. The earlier reviewed policy tables are linked below.";
-    } finally {
-      loading = false;
-    }
-  });
+    choices.addEventListener("change", render);
+    view.hidden = false;
+    status.textContent = "";
+  } catch {
+    status.textContent = "The policy summary could not be verified. The earlier reviewed policy tables are linked below.";
+  }
 }
 
 // A release pin comes only from the staged page. With no pin the static section stands alone.

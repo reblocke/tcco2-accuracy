@@ -25,7 +25,7 @@ EVIDENCE = ROOT / ".pytest_tmp/e2e/research-explainer"
 def companion_url():
     stage_web_python(ROOT)
     with _serve_web() as url:
-        yield url + "/research.html"
+        yield url + "/"
 
 
 @pytest.fixture(scope="module")
@@ -191,15 +191,23 @@ def test_companion_linked_readings(new_context, companion_url, lookup, width):
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-setting")).to_have_value("all")
     assert_summary(page, lookup["all"]["rows"][27])
+    expect(page.locator("#policy-view")).to_be_visible()
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=EVIDENCE / f"research-{width}.png", full_page=True)
     assert {urlsplit(url).path.split("/")[-1] for _, url in traffic if "/assets/data/" in url} == {
         "conditional-lookup.json",
         "prediction-plots.json",
+        "pooled-reflex-abg.json",
     }
     density_svg = page.locator(DISTRIBUTION + " svg")
     opening = observed_points(density_svg)
-    expect(density_svg.locator(".likelihood-line")).to_have_count(0)
+    expect(density_svg.locator(".likelihood-line")).to_be_visible()
+    expect(density_svg.get_by_text("Relative likelihood of TcCO₂ (unitless)")).to_be_visible()
+    expect(page.locator(DISTRIBUTION + " figcaption")).to_contain_text("scaled to 1")
+    expect(page.locator("strong#explainer-interpretation")).to_have_text(
+        "With an observed TcCO₂ value of 47 mmHg, the predicted median PaCO₂ is 44 mmHg, "
+        "with a 95% prediction interval of 35 to 53 mmHg."
+    )
     assert "url(" in density_svg.locator(".tail-area").evaluate(
         "node => getComputedStyle(node).fill"
     )
@@ -216,6 +224,9 @@ def test_companion_linked_readings(new_context, companion_url, lookup, width):
     page.select_option("#explainer-setting", "icu")
     select_tail(page, 52)
     assert_summary(page, lookup["icu"]["rows"][31])
+    expect(page.locator("#explainer-interpretation")).to_contain_text(
+        "With an observed TcCO₂ value of 51 mmHg"
+    )
     assert traffic == before
     assert_transient_selection(page, companion_url)
     page.context.set_offline(True)
@@ -287,8 +298,6 @@ def test_rendered_density_geometry_rejects_misleading_graphs(
     group = plots["all"]
     display = group["rows"][27]
     focused_domain = pressure_domain(svg)
-    page.locator("#explainer-method > summary").click()
-    page.check("#explainer-likelihood")
     chart.get_by_role("button", name="Full range").click()
     for cutoff in (45, 52):
         select_tail(page, cutoff)
@@ -312,9 +321,6 @@ def test_rendered_density_geometry_rejects_misleading_graphs(
     assert_summary(page, row)
     selection = pressure_domain(svg)
     page.select_option("#explainer-setting", "pft")
-    assert pressure_domain(svg) == pytest.approx(selection, abs=0.02)
-    page.uncheck("#explainer-likelihood")
-    page.check("#explainer-likelihood")
     assert pressure_domain(svg) == pytest.approx(selection, abs=0.02)
     page.locator("#explainer-reset").click()
     assert pressure_domain(svg) == pytest.approx(focused_domain, abs=0.02)
@@ -393,21 +399,11 @@ def test_partial_hold_preserves_other_quantities_and_breaks_series(page, compani
     expect(page.locator(DISTRIBUTION + " .posterior-line")).to_be_visible()
 
 
-def test_no_script_companion_keeps_both_questions_and_calculator_link(
-    browser, companion_url, lookup
-):
+def test_no_script_companion_keeps_both_questions_and_calculator_link(browser, companion_url):
     with browser.new_context(java_script_enabled=False) as context:
         page = context.new_page()
         page.goto(companion_url)
-        example = page.locator("#static-example")
-        row = lookup["all"]["rows"][47 - 20]["report"]
-        lo, median, hi = [display_range(pair) for pair in row["quantiles"]]
-        expect(example).to_contain_text(f"median {median} mmHg")
-        expect(example).to_contain_text(f"{lo} to {hi} mmHg")
-        for cutoff, bracket in zip((45, 52), row["probabilities"], strict=True):
-            expect(example).to_contain_text(
-                f"≥{cutoff} mmHg is {display_range(bracket, percent=True)}"
-            )
+        expect(page.locator("#reviewed-figure > summary")).to_be_visible()
         expect(
             page.get_by_role("heading", name=re.compile("TcCO₂|PaCO₂|measurement", re.I)).first
         ).to_be_visible()

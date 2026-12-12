@@ -67,7 +67,7 @@ def test_public_trinetx_full_grid_and_release_boundary(page, web_server, width):
     page.goto(web_server)
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-overview")).to_be_visible()
-    expect(page.locator("#policy-explorer > summary")).to_be_visible()
+    expect(page.locator("#policy-strip")).to_be_visible()
     traffic = []
     page.on("request", lambda req: traffic.append((req.method, req.url)))
     page.get_by_role("link", name="Quick calculator", exact=True).click()
