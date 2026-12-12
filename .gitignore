@@ -36,6 +36,7 @@ temp.log
 # Generated GitHub Pages assets; regenerate with `make stage-web`
 /web/assets/data/
 /web/assets/py/
+/web/research.html
 
 # Restricted or exact-count PaCO2 outputs. Broad stem rules prevent a format
 # change (for example CSV -> XLSX) from bypassing the current-tree contract.

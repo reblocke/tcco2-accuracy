@@ -179,7 +179,7 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     release_hash = contract["approved_conditional_lookup_sha256"]
     if release_hash is not None:
         assets["conditional-lookup.json"] = Path(contract["conditional_lookup_public_source"])
-    page = (repo_root / "web/research.html").read_text()
+    page = (repo_root / "web/index.html").read_text()
     policy_release = contract.get("pooled_reflex_abg")
     verified_exports = {}
     if policy_release is not None:
@@ -379,10 +379,12 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     )
     if count != 1:
         raise ValueError("Expected exactly one upload calculator entrypoint")
+    (web_dir / "index.html").write_text(page)
+    # Serve the same document at the old path so existing fragment links still work.
     (web_dir / "research.html").write_text(page)
-    primary = (repo_root / "web/index.html").read_text()
-    primary = re.sub(r'(?<=id="lookup-hashes">).*?(?=</script>)', json.dumps(hashes), primary)
-    (web_dir / "index.html").write_text(primary)
+    calculator = (repo_root / "web/calculator.html").read_text()
+    calculator = re.sub(r'(?<=id="lookup-hashes">).*?(?=</script>)', json.dumps(hashes), calculator)
+    (web_dir / "calculator.html").write_text(calculator)
     manifest_path = web_dir / "assets" / "py" / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     (web_dir / ".nojekyll").write_text("")

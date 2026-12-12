@@ -34,7 +34,7 @@ def test_comparison_without_javascript(browser, web_server):
         "Research use only. Individual prediction interval coverage and threshold calibration "
         "have not been tested in an independent cohort with paired measurements."
     )
-    page.goto(web_server + "research.html")
+    page.goto(web_server)
     expect(page.get_by_text(notice, exact=True)).to_be_visible()
     expect(page.get_by_text("Actual changes in ABG use", exact=False)).to_be_visible()
     expect(page.locator("#results-across-settings img")).to_have_attribute(
@@ -50,7 +50,8 @@ def test_comparison_without_javascript(browser, web_server):
         for j, pair in enumerate(row["intervals"]):
             label = f"{pair['lower']:+.1f} to {pair['upper']:+.1f}".replace("-", "−")
             expect(rows.nth(i).locator("td").nth(j)).to_have_text(label)
-    page.goto(web_server)
+    page.get_by_role("link", name="Quick calculator", exact=True).click()
+    expect(page).to_have_url(web_server + "calculator.html")
     page.get_by_text("Population, assumptions and methods", exact=True).click()
     expect(page.get_by_text(notice, exact=True)).to_be_visible()
     ctx.close()
@@ -62,10 +63,15 @@ def test_public_trinetx_full_grid_and_release_boundary(page, web_server, width):
     data = json.loads((ROOT / "models/pages/conditional-lookup.json").read_text())
     assert data["version"] == "conditional_lookup_v3"
     assert data["source"] == "trinetx"
-    traffic = []
-    page.on("request", lambda req: traffic.append((req.method, req.url)))
     page.set_viewport_size({"width": width, "height": 900})
     page.goto(web_server)
+    expect(page.locator("#explainer-reading")).to_have_value("47")
+    expect(page.locator("#explainer-overview")).to_be_visible()
+    expect(page.locator("#policy-explorer > summary")).to_be_visible()
+    traffic = []
+    page.on("request", lambda req: traffic.append((req.method, req.url)))
+    page.get_by_role("link", name="Quick calculator", exact=True).click()
+    expect(page).to_have_url(web_server + "calculator.html")
     expect(page.locator("#lookup-tc")).to_have_value("")
     expect(page.locator("#lookup-values")).to_be_hidden()
     expect(page.locator("#lookup-setting")).to_have_value("all")

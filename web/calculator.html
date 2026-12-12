@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Predicting paired arterial CO₂</title>
+    <meta
+      name="description"
+      content="Research calculator for simultaneous arterial CO₂ from a transcutaneous reading, with TriNetX-based predictions across four settings."
+    />
+    <link rel="canonical" href="https://reblocke.github.io/tcco2-accuracy/calculator.html" />
+    <meta property="og:title" content="Predicting paired arterial CO₂" />
+    <meta
+      property="og:description"
+      content="See the modeled 95% PaCO₂ prediction interval and probabilities at 45 and 52 mmHg for an observed TcCO₂ reading."
+    />
+    <meta property="og:url" content="https://reblocke.github.io/tcco2-accuracy/calculator.html" />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="assets/css/styles.css" />
+
+    <script type="application/json" id="lookup-hashes">{"synthetic-lookup.json": "ac6ea5b7d6b59954f0c937d7fadd1f423df9a490814daa02ee810185f40ffb06", "conditional-lookup.json": "6de657bd14e5b0a2de471000b4abd692dc42eca9e601ac999c9114c67964bbaa", "prediction-plots.json": "aee88627d99014e490d086e6b0c975b9ef3a52bd06658b8942a1c4482897522a"}</script>
+    <script type="module" src="assets/js/paired.js"></script>
+  </head>
+<body>
+<header><div class="wrap mast"><strong>Respiratory measurement</strong><a href="./">Research companion</a></div></header>
+<main class="wrap">
+<section class="intro"><h1>From TcCO₂ to PaCO₂</h1><p>What arterial CO₂ values are plausible at the same time as this transcutaneous reading?</p></section>
+<section class="predict" aria-label="Paired arterial prediction"><div class="workspace">
+<div class="lookup-controls"><label for="lookup-tc">Observed TcCO₂ (mmHg)</label>
+<input type="number" id="lookup-tc" min="20" max="100" step="any" inputmode="decimal" placeholder="20–100">
+<label for="lookup-setting">Setting (optional)</label>
+<select id="lookup-setting"><option value="all">All settings</option><option value="icu">Critical Care Billing</option><option value="ed_inp">ED / inpatient</option><option value="pft">Ambulatory</option></select>
+<p id="lookup-context" class="note">Based on patients who undergo arterial blood gas testing in TriNetX. Research use only.</p>
+<p id="lookup-status" role="status"></p><div id="neighbors"></div></div>
+<div class="panel primary-results"><div id="lookup-values" aria-live="polite" hidden><small>95% prediction interval for simultaneous PaCO₂</small><strong id="lookup-bounds"></strong><p id="lookup-estimates"></p><div id="lookup-tails"></div></div>
+<div id="lookup-chart"></div><div id="lookup-interpretation" class="prediction-interpretation" hidden></div></div></div></section>
+<noscript>Enable JavaScript to look up a reading.</noscript>
+<details><summary>Population, assumptions and methods</summary><p>The TriNetX cohort included patients who underwent arterial blood gas testing and met selection criteria for possible hypercapnia. Each patient contributes equal weight across eligible draws on their first testing day within the selected setting. All settings uses the first eligible day overall. Critical Care Billing identifies eligible inpatient encounters with a critical-care billing indicator. ICU bed location was unavailable. Ambulatory describes the encounter type.</p>
+<p>Both thresholds apply to this population. Prediction assumes that its arterial distribution applies to this patient and that arterial minus transcutaneous disagreement follows the fitted pattern across PaCO₂ values. The overall studies include children and neonates. Acute respiratory failure studies supply the ED/inpatient fit and lung function studies supply the ambulatory fit.</p>
+<p>The paired-measurement model uses evidence collected by <a href="https://doi.org/10.1136/thoraxjnl-2017-211466">Conway and colleagues</a>. Results use the complete empirical distribution. Smooth curves show grouped probabilities, and relative likelihood is scaled to a peak of one. The initial chart spans the central 99.9% of posterior mass and both thresholds.</p>
+<p>Research use only. Individual prediction interval coverage and threshold calibration have not been tested in an independent cohort with paired measurements.</p></details>
+</main></body></html>

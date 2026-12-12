@@ -147,7 +147,7 @@ def main() -> None:
                     viewport={"width": width, "height": height}, is_mobile=device == "mobile"
                 )
                 start = time.perf_counter()
-                page.goto(url, wait_until="domcontentloaded")
+                page.goto(url + "/calculator.html", wait_until="domcontentloaded")
                 assert page.locator("#lookup-tc").input_value() == ""
                 page.fill("#lookup-tc", "47")
                 page.locator("#lookup-chart .posterior-line").wait_for()
@@ -164,7 +164,7 @@ def main() -> None:
                 gray = page.add_style_tag(content=".workspace {filter: grayscale(1)}")
                 view.screenshot(path=str(previews / f"{device}-opening-grayscale.png"))
                 gray.evaluate("style => style.remove()")
-                page.goto(url + "/research.html")
+                page.goto(url)
                 _capture_research_companion(page, device)
                 _capture_released_reflex_policy(page, device)
                 page.locator("#lookup-tools > summary").click()

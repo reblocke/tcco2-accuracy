@@ -21,7 +21,7 @@ The repository-root `analysis/` package verifies cached scientific inputs, selec
 
 ## Static App
 
-- `paired.js` runs the homepage calculator. `research.js` links the worked prediction, the overview across readings, and the arterial distribution on the research page.
+- `research.js` links the worked prediction, overview across readings, and arterial distribution on the homepage. `paired.js` runs the Quick calculator at `calculator.html`.
 - `public-prediction.js` verifies and loads the approved lookup and rounded drawing coordinates for both pages. `distribution.js` renders their shared SVG chart.
 - `reflex-policy.js` loads the approved pooled policy summary when the reader opens the comparison. The policy selector updates its display regions and modeled outcomes independently of the prediction controls.
 - `lookup.js` handles the synthetic example and local summary lookup. `app.js` passes advanced prior uploads to `web/pyodide_worker.js`, which runs Python with a setting-specific public agreement kernel.
@@ -29,7 +29,8 @@ The repository-root `analysis/` package verifies cached scientific inputs, selec
 
 ## Staging
 `scripts/stage_web_python.py` copies only the browser-required Python allowlist
-and default data assets into `web/`. It writes `web/assets/py/manifest.json`,
+and default data assets into `web/`. It publishes the homepage at `index.html`
+and writes an identical `research.html` for existing deep links. It also writes `web/assets/py/manifest.json`,
 which records the bundle checksum and staged assets. The page pins the upload script by subresource integrity and names the worker by its content hash. The worker URL carries the page’s expected Python bundle checksum. Generated
 `web/assets/py/` and `web/assets/data/` files are ignored by git and should not
 be edited by hand.

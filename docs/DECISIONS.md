@@ -298,3 +298,10 @@ The chosen within-study target is the geometric variance center for the historic
 ## December 9, 2026 — Research companion rendering
 
 Use native JavaScript and SVG for the research companion. Its linked views reuse the landing calculator’s verified release and distribution renderer. An isolated Svelte component would introduce a frontend build and another rendering lifecycle for this interaction. [Architecture and display contracts](WEB_APP.md#the-research-companion)
+
+## December 11, 2026 — Research companion homepage
+
+Open the companion at the existing Pages homepage URL so readers can find the
+linked plots and reflex ABG explorer. Offer the blank-input Quick calculator at
+`calculator.html`. Stage an identical companion at `research.html` so published
+links still reach their intended sections. [Deployment guide](DEPLOY_PAGES.md)

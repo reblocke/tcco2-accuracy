@@ -40,7 +40,8 @@ def test_stage_web_python_enforces_public_data_allowlist_and_clears_stale_priors
     staged = (web_dir / "assets/data" / name).read_bytes()
     assert staged == (ROOT / policy["source"]).read_bytes()
     assert hashlib.sha256(staged).hexdigest() == policy["sha256"]
-    for page, expected in [("research.html", policy["sha256"]), ("index.html", None)]:
+    assert (web_dir / "index.html").read_bytes() == (web_dir / "research.html").read_bytes()
+    for page, expected in [("index.html", policy["sha256"]), ("calculator.html", None)]:
         hashes = re.search(r'id="lookup-hashes">(.*?)</script>', (web_dir / page).read_text())
         assert hashes and json.loads(hashes[1]).get(name) == expected
 
@@ -53,7 +54,7 @@ def checkout(tmp_path):
     (repo / "docs").mkdir()
     (repo / "web").mkdir()
     shutil.copy(ROOT / "web/index.html", repo / "web")
-    shutil.copy(ROOT / "web/research.html", repo / "web")
+    shutil.copy(ROOT / "web/calculator.html", repo / "web")
     shutil.copy(ROOT / "web/pyodide_worker.js", repo / "web")
     (repo / "web/assets/js").mkdir(parents=True)
     shutil.copy(ROOT / "web/assets/js/app.js", repo / "web/assets/js")
@@ -127,7 +128,7 @@ def test_policy_staging_rejects_unapproved_bytes_paths_or_receipt(checkout, tmp_
     elif defect == "receipt_identity":
         receipt["source_revision"] = "f" * 40
     elif defect == "disclosure":
-        page = checkout / "web/research.html"
+        page = checkout / "web/index.html"
         page.write_text(page.read_text().replace(receipt["disclosure"], "A different statement."))
     if defect in {"receipt", "receipt_identity"}:
         receipt_file.write_text(json.dumps(receipt))
