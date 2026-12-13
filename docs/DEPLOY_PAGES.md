@@ -21,7 +21,7 @@ compare predictions at the same reading. [Prediction controls](../web/index.html
 The homepage displays all seven confirmatory ABG strategy choices and the
 outcomes as soon as the selected population’s policy data load. For each of the
 four populations, switching strategies updates the decision and modeled errors
-for each whole-number device display. The chart shows 81 integer bars and gives the two grouped tail frequencies below. Sentences give the six outcome estimates, total referrals and ABGs potentially averted with their 95% credible intervals. [Reflex ABG comparison](../web/index.html#reflex-abg)
+for each whole-number device display. The chart shows 81 integer bars and labels the two grouped tail frequencies and decisions in its upper corners. Sentences give the six outcome estimates, total referrals and ABGs potentially averted with their 95% credible intervals. [Reflex ABG comparison](../web/index.html#reflex-abg)
 
 The research page also provides a synthetic example and an advanced calculator
 for local CSV or XLSX priors. [Local tools](WEB_APP.md#local-tools-and-agreement-estimates) · [Advanced calculator](../web/index.html#advanced)

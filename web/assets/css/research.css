@@ -128,6 +128,16 @@
   vertical-align: top;
   border-bottom: 1px solid var(--line);
 }
+@media (max-width: 760px) {
+  .agreement-studies { display: table; }
+  .agreement-studies thead {
+    position: static; clip-path: none; width: auto; height: auto; overflow: visible;
+  }
+  .agreement-studies tbody { display: table-row-group; }
+  .agreement-studies tr { display: table-row; border: 0; }
+  .agreement-studies :is(th, td) { display: table-cell; background: transparent; }
+  .agreement-studies td::before { content: none; }
+}
 .story-section { margin-top: clamp(2rem, 5vw, 3.5rem); }
 #overview-selection { font-variant-numeric: tabular-nums; }
 .overview-heading {
@@ -182,9 +192,14 @@
   column-gap: 1.2rem;
   padding-inline: 0;
 }
-.has-policy-histogram :is(.policy-controls, #policy-histogram-figure) { min-width: 0; padding-inline: .65rem; }
+.has-policy-histogram :is(.policy-controls, #policy-histogram-figure, #policy-outcomes, #policy-interval-note) {
+  min-width: 0; padding-inline: .65rem;
+}
+.has-policy-histogram .policy-controls { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
 .has-policy-histogram #policy-histogram-figure { grid-column: 2; grid-row: 1; margin-top: 0; }
-.has-policy-histogram :is(#policy-outcomes-figure, #policy-bin-details, .note) { grid-column: 1 / -1; margin-inline: .65rem; }
+.has-policy-histogram #policy-outcomes { grid-column: 2; grid-row: 2; }
+.has-policy-histogram #policy-interval-note { grid-column: 2; grid-row: 3; }
+.has-policy-histogram :is(#policy-bin-details, .note) { grid-column: 1 / -1; margin-inline: .65rem; }
 .policy-population { margin: 0 0 .6rem; color: var(--muted); font-size: .9rem; }
 .policy-population strong { color: var(--accent); margin-left: .35rem; }
 @media (max-width: 760px) {
@@ -251,7 +266,6 @@
   .policy-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
   .policy-choices label { padding-inline: .42rem; line-height: 1.3; }
 }
-#policy-rationale { max-width: 72ch; margin: .7rem 0 0; line-height: 1.5; }
 .policy-figure { margin: 1.3rem 0 0; }
 .policy-figure figcaption { font: normal clamp(1.2rem, 2vw, 1.65rem) Georgia, serif; }
 .policy-caption, .policy-overflow, .policy-axis-label, .policy-ticks {
@@ -280,11 +294,8 @@
 .policy-key.refer::before { background: #a25e23; }
 .policy-key.positive::before { background: #183f43; }
 .policy-overflow { margin: .5rem 0 .75rem; }
-#policy-tail-totals {
-  display: flex; flex-wrap: wrap; gap: .25rem 1.4rem;
-  padding: .6rem 0 0; margin: .75rem 0 0; border-top: 1px solid var(--line);
-  list-style: none; font-size: .9rem; font-variant-numeric: tabular-nums;
-}
+#policy-tail-totals text { fill: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+#policy-tail-totals .policy-tail-range { font-weight: bold; }
 #policy-outcomes { max-width: 88ch; line-height: 1.55; font-variant-numeric: tabular-nums; }
 #policy-outcomes p { margin: .45rem 0; }
 #policy-bin-details { margin-top: 1rem; }

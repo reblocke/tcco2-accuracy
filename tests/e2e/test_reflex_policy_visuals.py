@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 from reflex_policy_fixture import mock_policy
-from test_reflex_abg import policy_choice
+from test_reflex_abg import assert_tail_positions, policy_choice
 from test_reflex_abg import policy_url as policy_url
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +48,7 @@ def test_synthetic_policy_visuals(new_context, policy_url, layout, width):
             overlays = exhibit.locator("#policy-histogram rect[data-error]")
             patterns = overlays.evaluate_all("nodes => nodes.map(n => getComputedStyle(n).fill)")
             assert len(set(patterns)) == 2 and all("url(" in pattern for pattern in patterns)
+        assert_tail_positions(page)
         values = exhibit.locator("#policy-outcomes [data-metric] strong")
         expect(values).to_have_count(8)
         assert values.evaluate_all(
@@ -55,3 +56,13 @@ def test_synthetic_policy_visuals(new_context, policy_url, layout, width):
         )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         exhibit.screenshot(path=OUTPUT / f"synthetic-policy-{layout}-{strategy}.png")
+
+    # A shifted annotation still has the correct text and accessible name. Its final
+    # position must remain inside the SVG and clear of the tallest bars.
+    corner = exhibit.locator('#policy-histogram [data-tail="above"]')
+    for transform in ("translate(20 0)", "translate(0 80)"):
+        corner.evaluate("(node, t) => node.setAttribute('transform', t)", transform)
+        with pytest.raises(AssertionError):
+            assert_tail_positions(page)
+    corner.evaluate("node => node.removeAttribute('transform')")
+    assert_tail_positions(page)

@@ -130,15 +130,20 @@ def _capture_released_reflex_policy(page, device):
     outcomes.first.wait_for()
     assert outcomes.count() == 8
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    section.screenshot(path=OUTPUT_DIR / f"{device}-pooled-reflex-abg-5pct.png")
     contract = json.loads((ROOT / "docs/data_release_contract.json").read_bytes())
-    if contract.get("reflex_abg_histograms"):
+    has_histogram = bool(contract.get("reflex_abg_histograms"))
+    if has_histogram:
+        page.locator(
+            '#policy-histogram #policy-tail-totals [data-tail="below"] text'
+        ).first.wait_for()
+    section.screenshot(path=OUTPUT_DIR / f"{device}-pooled-reflex-abg-5pct.png")
+    if has_histogram:
         page.select_option("#explainer-setting", "pft")
         page.locator('#policy-strategy input[value="fixed_40_50"]').check()
         bars = page.locator("#policy-histogram rect[data-bin]")
         bars.first.wait_for(state="attached")
         assert bars.count() == 81
-        assert page.locator("#policy-tail-totals [data-tail]").count() == 2
+        assert page.locator("#policy-histogram #policy-tail-totals [data-tail]").count() == 2
         section.screenshot(path=OUTPUT_DIR / f"{device}-ambulatory-reflex-abg.png")
         page.select_option("#explainer-setting", "all")
         page.locator('#policy-strategy input[value="cap_5"]').check()

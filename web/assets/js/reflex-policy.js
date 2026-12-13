@@ -124,11 +124,29 @@ function renderRegions(row, target) {
   const labels = document.getElementById("policy-regions");
   target.before(labels);
   labels.replaceChildren();
-  for (const [call, range] of Object.entries(callRegions(row))) {
+  labels.setAttribute("role", "group");
+  labels.setAttribute("aria-label", "Decisions for usable whole-number TcCO₂ displays");
+  const band = referralRange(row);
+  let limits;
+  if (row.id === "abg_all") {
+    limits = { negative: "None", refer: "All readings", positive: "None" };
+  } else if (band) {
+    limits = {
+      negative: "<" + band[0] + " mmHg",
+      refer: displayInterval(band) + " mmHg",
+      positive: ">" + band[1] + " mmHg",
+    };
+  } else {
+    limits = {
+      negative: "≤" + (row.negative?.[1] ?? 19) + " mmHg",
+      refer: "None",
+      positive: "≥" + (row.positive?.[0] ?? 101) + " mmHg",
+    };
+  }
+  for (const [call, limit] of Object.entries(limits)) {
     const label = document.createElement("span");
     label.className = "policy-key " + call;
-    const interval = range ? displayInterval(range) : "none in 20–100 mmHg";
-    label.textContent = callLabels[call] + " · " + interval;
+    label.textContent = callLabels[call] + " · " + limit;
     labels.append(label);
   }
 }
@@ -162,10 +180,19 @@ function renderOutcomes(row) {
 
   const classifications = document.createElement("p");
   const band = referralRange(row);
-  const policy = row.id === "abg_all" ? "This policy obtains an ABG for everyone."
-    : band ? "This policy obtains an ABG for displays of " + displayInterval(band) + " mmHg, inclusive."
-    : "This policy classifies every usable display from TcCO₂ alone.";
-  classifications.append(policy + " Per 100 testing occasions, TcCO₂ alone would ",
+  let policy;
+  if (row.id === "abg_all") {
+    policy = "This policy obtains a confirmatory ABG for every usable TcCO₂ reading.";
+  } else if (band) {
+    policy = "This policy obtains a confirmatory ABG when TcCO₂ is " + displayInterval(band)
+      + " mmHg. It classifies lower readings as negative and higher readings as positive.";
+  } else {
+    const lastNegative = row.negative?.[1] ?? 19;
+    policy = "This policy classifies every usable TcCO₂ reading without a confirmatory ABG. "
+      + "It classifies readings of " + lastNegative + " mmHg or lower as negative and readings of "
+      + (lastNegative + 1) + " mmHg or higher as positive.";
+  }
+  classifications.append(policy + " Per 100 patient-weighted testing occasions, TcCO₂ alone would ",
     estimate("trueNegatives"), " and ", estimate("misses"), ". It would ",
     estimate("truePositives"), " and ", estimate("falsePositives"), ".");
   const referrals = document.createElement("p");
@@ -175,8 +202,8 @@ function renderOutcomes(row) {
   document.getElementById("policy-outcomes").replaceChildren(classifications, referrals);
 }
 
-const plotTop = 13;
-const plotBottom = 142;
+const plotTop = 76;
+const plotBottom = plotTop + 129;
 
 function svgMark(parent, name, attributes, value) {
   const mark = svgElement(name, attributes);
@@ -224,15 +251,24 @@ function renderBinTable(bins) {
   document.querySelector("#policy-bin-table tbody").replaceChildren(...rows);
 }
 
-function renderTailTotals(bins) {
-  const target = document.getElementById("policy-tail-totals");
-  const items = [bins[0], bins[bins.length - 1]].map(({ label, overflow, mass, call }) => {
-    const item = document.createElement("li");
-    item.dataset.tail = overflow;
-    item.textContent = label + " mmHg · " + per100(mass) + " per 100 · " + callLabels[call];
-    return item;
-  });
-  target.replaceChildren(...items);
+function renderTailTotals(bins, width) {
+  const description = svgMark(histogram, "desc", { id: "policy-tail-description" });
+  const tails = svgMark(histogram, "g", { id: "policy-tail-totals" });
+  const summaries = [];
+  for (const bin of [bins[0], bins[bins.length - 1]]) {
+    const range = bin.label + " mmHg";
+    const frequency = per100(bin.mass) + " per 100";
+    const decision = callLabels[bin.call];
+    const spoken = [range, frequency, decision].join(", ") + ".";
+    summaries.push(spoken);
+    const group = svgMark(tails, "g", { "data-tail": bin.overflow, role: "group", "aria-label": spoken });
+    const left = bin.overflow === "below";
+    const anchor = { x: left ? 3 : width - 3, "text-anchor": left ? "start" : "end" };
+    svgMark(group, "text", { ...anchor, class: "policy-tail-range", y: 15 }, range);
+    svgMark(group, "text", { ...anchor, y: 34 }, frequency);
+    svgMark(group, "text", { ...anchor, y: 53 }, decision);
+  }
+  description.textContent = summaries.join(" ");
 }
 
 function renderHistogram(bins, maximum, reading) {
@@ -242,10 +278,12 @@ function renderHistogram(bins, maximum, reading) {
   const y = (mass) => plotBottom - mass / maximum * (plotBottom - plotTop);
   const barWidth = (x(21) - x(20)) * 0.9;
   histogram.replaceChildren();
-  histogram.setAttribute("viewBox", `0 0 ${width} 186`);
-  histogram.setAttribute("height", 186);
+  const height = plotBottom + 44;
+  histogram.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  histogram.setAttribute("height", height);
   svgMark(histogram, "title", { id: "policy-histogram-title" },
     "Modeled TcCO₂ display histogram for " + settingLabel.textContent);
+  renderTailTotals(bins, width);
   const defs = svgMark(histogram, "defs", {});
   for (const [name, stroke] of [["missed", "#202d2d"], ["falsePositive", "#fff"]]) {
     const pattern = svgMark(defs, "pattern", {
@@ -338,21 +376,11 @@ async function enableExplorer(pooledHash, histogramHash) {
       : "Showing the approved All settings comparison. The histogram and setting-specific summaries are unavailable.";
     updateStrategyLabels(policies);
     const row = policies.get(choices.querySelector("input:checked").value);
-    const rationale = document.getElementById("policy-rationale");
-    if (row.id === "abg_all") {
-      rationale.textContent = "Everyone receives an ABG. The comparison uses this strategy to estimate how many ABGs the other strategies might avert.";
-    } else if (row.id.startsWith("cap_")) {
-      const cap = row.id.slice(4) + "%";
-      rationale.textContent = "The model uses a " + cap + " wrong-call target at each classified display from 20–100 mmHg to select the referral band. Displays outside that grid follow the same band rule.";
-    } else {
-      rationale.textContent = "This rule uses a fixed referral window. Both ends of the window trigger an ABG.";
-    }
     renderOutcomes(row);
     if (data) {
       renderRegions(row, histogramFigure.querySelector(".policy-histogram-key"));
       bins = histogramBins(data.group, row);
       renderBinTable(bins);
-      renderTailTotals(bins);
       redrawHistogram();
     } else {
       const note = fallbackFigure.querySelector(".policy-overflow");

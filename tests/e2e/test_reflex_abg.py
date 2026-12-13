@@ -144,6 +144,28 @@ def region_runs(row):
     return runs
 
 
+def assert_policy_legend(page, row):
+    runs = region_runs(row)
+    referral = next(((lo, hi) for call, lo, hi in runs if call == "refer"), None)
+    if row["id"] == "abg_all":
+        limits = ["None", "All readings", "None"]
+    elif referral:
+        lo, hi = referral
+        band = str(lo) if lo == hi else f"{lo}–{hi}"
+        limits = [f"<{lo} mmHg", f"{band} mmHg", f">{hi} mmHg"]
+    else:
+        last_negative = next((hi for call, _, hi in runs if call == "negative"), 19)
+        limits = [f"≤{last_negative} mmHg", "None", f"≥{last_negative + 1} mmHg"]
+    expect(page.locator("#policy-regions .policy-key")).to_have_text(
+        [
+            f"{action} · {bound}"
+            for action, bound in zip(
+                ("Negative call", "Obtain ABG", "Positive call"), limits, strict=True
+            )
+        ]
+    )
+
+
 # Include transforms on the marks themselves when inverting screen coordinates.
 STRIP_GEOMETRY = """svg => {
   const view = svg.viewBox.baseVal, toView = svg.getScreenCTM().inverse();
@@ -176,7 +198,7 @@ def assert_strip(page, row):
     runs = region_runs(row)
     regions = sorted(geometry["regions"], key=lambda region: region[1])
     assert len(regions) == len(runs)
-    descriptions = {"negative": "Negative call", "refer": "Obtain ABG", "positive": "Positive call"}
+    assert_policy_legend(page, row)
     tail_note = page.locator("#policy-strip-figure .policy-overflow")
     if row["id"] == "abg_all":
         expect(tail_note).to_contain_text(re.compile(r"all displays.*?ABG", re.I))
@@ -187,31 +209,34 @@ def assert_strip(page, row):
     for (call, x1, x2), (expected, first, last) in zip(regions, runs, strict=True):
         assert call == expected
         assert [x1, x2] == pytest.approx([(first - 20) * 10, (last - 19) * 10], abs=1e-5)
-        limits = (
-            rf"\b{first}\b" if first == last else rf"\b{first}\s*(?:–|—|-|to|through)\s*{last}\b"
-        )
-        key = page.locator("#policy-regions > *").filter(has_text=descriptions[call])
-        expect(key).to_contain_text(re.compile(limits, re.I))
-    for call in descriptions.keys() - {run[0] for run in runs}:
-        key = page.locator("#policy-regions > *").filter(has_text=descriptions[call])
-        expect(key).to_contain_text(re.compile(r"none|no displays", re.I))
 
 
 def assert_outcomes(page, row):
-    expect(page.locator(OUTCOMES + " [data-metric]")).to_have_count(8)
-    expect(page.locator("#policy-outcomes-figure")).to_contain_text(
-        "pointwise 95% credible intervals"
+    outcomes = page.locator(OUTCOMES)
+    expect(outcomes.locator("[data-metric]")).to_have_count(8)
+    expect(outcomes).to_have_attribute("aria-live", "polite")
+    expect(page.locator("#policy-interval-note")).to_have_text(
+        "Parentheses give 95% credible intervals."
     )
-    band = region_runs(row)
-    referral = next(((lo, hi) for call, lo, hi in band if call == "refer"), None)
+    referral = next(((lo, hi) for call, lo, hi in region_runs(row) if call == "refer"), None)
     if row["id"] == "abg_all":
-        expect(page.locator(OUTCOMES)).to_contain_text("This policy obtains an ABG for everyone")
+        opening = "This policy obtains a confirmatory ABG for every usable TcCO₂ reading."
     elif referral:
         low, high = referral
         bounds = str(low) if low == high else f"{low}–{high}"
-        expect(page.locator(OUTCOMES)).to_contain_text(
-            f"obtains an ABG for displays of {bounds} mmHg"
+        opening = (
+            f"This policy obtains a confirmatory ABG when TcCO₂ is {bounds} mmHg. "
+            "It classifies lower readings as negative and higher readings as positive."
         )
+    else:
+        largest_negative = row["negative"][1] if row["negative"] else 19
+        opening = (
+            "This policy classifies every usable TcCO₂ reading without a confirmatory ABG. "
+            f"It classifies readings of {largest_negative} mmHg or lower as negative and "
+            f"readings of {largest_negative + 1} mmHg or higher as positive."
+        )
+    expect(outcomes.locator("p").first).to_have_text(re.compile("^" + re.escape(opening)))
+    expect(outcomes).to_contain_text("100 patient-weighted testing occasions")
     for metric, (low, median, high) in row["outcomes"].items():
         statement = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
         expect(statement).to_contain_text(METRIC_LABELS[metric])
@@ -226,16 +251,46 @@ def assert_outcomes(page, row):
 
 
 def assert_tail_totals(page, group, row):
-    tails = page.locator("#policy-tail-totals")
+    histogram = page.locator(HIST)
+    tails = histogram.locator("g#policy-tail-totals")
     for side, index, display, selective_decision in [
         ("below", 0, "Below 20 mmHg", "Negative call"),
         ("above", -1, "Above 100 mmHg", "Positive call"),
     ]:
         item = tails.locator(f'[data-tail="{side}"]')
         decision = "Obtain ABG" if row["id"] == "abg_all" else selective_decision
-        expect(item).to_have_text(
-            f"{display} · {group['total'][index] / 100:.2f} per 100 · {decision}"
+        frequency = f"{group['total'][index] / 100:.2f} per 100"
+        expect(item.locator("text")).to_have_text([display, frequency, decision])
+        spoken = f"{display}, {frequency}, {decision}."
+        expect(item).to_have_accessible_name(spoken)
+        expect(histogram).to_have_accessible_description(re.compile(re.escape(spoken)))
+
+
+def assert_tail_positions(page):
+    svg = page.locator(HIST)
+    box = svg.bounding_box()
+    top = min(line.bounding_box()["y"] for line in svg.locator(".policy-histogram-grid").all())
+    labels = []
+    for side in ("below", "above"):
+        lines = svg.locator(f'#policy-tail-totals [data-tail="{side}"] text')
+        expect(lines).to_have_count(3)
+        bounds = lines.evaluate_all("""items => items.map(node => {
+            const box = node.getBoundingClientRect();
+            return {x: box.x, y: box.y, right: box.right, bottom: box.bottom,
+                    font: parseFloat(getComputedStyle(node).fontSize)};
+        })""")
+        assert all(
+            line["font"] >= 12
+            and box["x"] <= line["x"]
+            and line["right"] <= box["x"] + box["width"] + 0.5
+            for line in bounds
         )
+        assert box["y"] <= bounds[0]["y"] and bounds[-1]["bottom"] + 3 <= top
+        assert all(a["bottom"] <= b["y"] + 0.5 for a, b in zip(bounds, bounds[1:]))
+        labels.append((min(line["x"] for line in bounds), max(line["right"] for line in bounds)))
+    left, right = labels
+    assert left[0] - box["x"] < 12 and box["x"] + box["width"] - right[1] < 12
+    assert left[1] + 8 < right[0]
 
 
 def test_pooled_policy_works_while_the_histogram_is_pending(page, policy_url):
@@ -308,14 +363,15 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
         expect(page.locator(HIST)).to_be_visible()
         expect(page.locator("#overview-risk-caption")).to_contain_text("exact TcCO₂ reading")
         expect(page.locator("#policy-histogram-caption")).to_contain_text(
-            "round to the same display"
+            "corner labels pool readings below 20 and above 100 mmHg"
         )
         expect(page.locator(STRIP)).to_be_hidden()
         bars = page.locator(HIST + " rect[data-bin]")
         expect(bars).to_have_count(81)
         expect(page.locator("#policy-tail-totals [data-tail]")).to_have_count(2)
         histogram_figure = page.locator("#policy-histogram-figure").bounding_box()
-        outcomes_figure = page.locator("#policy-outcomes-figure").bounding_box()
+        outcomes_figure = page.locator("#policy-histogram-figure + #policy-outcomes").bounding_box()
+        assert_tail_positions(page)
         assert histogram_figure["y"] + histogram_figure["height"] <= outcomes_figure["y"] + 1
         assert_histogram(page, doc["groups"]["all"], synthetic_policy()["policies"][2], 47)
         pooled_heights = bars.evaluate_all("bars => bars.map(bar => bar.getAttribute('height'))")
@@ -388,6 +444,7 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
 
 
 def assert_histogram(page, group, policy, reading):
+    assert_policy_legend(page, policy)
     histogram = page.locator(HIST)
     geometry = histogram.evaluate("""svg => {
         const ticks = [...svg.querySelectorAll('.policy-histogram-grid')].map(line => {
@@ -465,12 +522,16 @@ def test_selective_full_grid_band_still_classifies_both_tails(page, policy_url):
     pooled = synthetic_policy()
     row = pooled["policies"][1]
     row["negative"] = row["positive"] = None
+    ordinary, singleton, empty = pooled["policies"][2:5]
+    ordinary["negative"], ordinary["positive"] = [20, 39], [58, 100]
+    singleton["negative"], singleton["positive"] = [20, 49], [51, 100]
+    empty["negative"], empty["positive"] = [20, 49], [50, 100]
     doc = mock_policy(page, document=pooled, histogram=True)
     page.goto(policy_url, wait_until="domcontentloaded")
     policy_choice(page, row["id"]).check()
     expect(policy_range_label(page, row["id"])).to_have_text("ABG at 20–100 mmHg")
     expect(page.locator(HIST + ' rect[data-call="refer"]')).to_have_count(81)
-    expect(page.locator("#policy-rationale")).to_contain_text("20–100 mmHg")
+    expect(page.locator(OUTCOMES)).to_contain_text("when TcCO₂ is 20–100 mmHg")
     group = doc["groups"]["all"]
     assert_tail_totals(page, group, row)
     ordinary_peak = max(max(g["total"][1:-1]) for g in doc["groups"].values())
@@ -483,6 +544,9 @@ def test_selective_full_grid_band_still_classifies_both_tails(page, policy_url):
     assert_tail_totals(page, group, pooled["policies"][0])
     assert_bin_table(table, group, pooled["policies"][0])
     assert_outcomes(page, pooled["policies"][0])
+    for strategy in (row, ordinary, singleton, empty, pooled["policies"][0]):
+        policy_choice(page, strategy["id"]).check()
+        assert_histogram(page, group, strategy, 47)
 
 
 def test_histogram_detects_an_incorrect_vertical_scale(page, policy_url):
@@ -570,6 +634,10 @@ def test_policy_survives_bad_prediction_and_preserves_partial_intervals(page, po
     expect(policy_range_label(page, row["id"])).to_have_text("ABG at 20–99 mmHg")
     expect(policy_range_label(page, singleton["id"])).to_have_text("ABG at 50 mmHg")
     expect(policy_range_label(page, empty["id"])).to_have_text("No displays referred")
+    for strategy in (singleton, empty):
+        policy_choice(page, strategy["id"]).check()
+        assert_strip(page, strategy)
+        assert_outcomes(page, strategy)
     policy_choice(page, row["id"]).check()
     assert_strip(page, row)
     assert_outcomes(page, row)

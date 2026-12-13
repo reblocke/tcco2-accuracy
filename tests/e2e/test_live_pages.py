@@ -79,7 +79,12 @@ def test_live_calculator_and_research_companion(page, width):
         )
         page.locator('#policy-strategy input[value="fixed_40_50"]').check()
         fixed = next(r for r in histograms["pft"]["policies"] if r["id"] == "fixed_40_50")
-        expect(page.locator("#policy-regions")).to_contain_text("40–50")
+        expect(page.locator("#policy-regions .policy-key")).to_have_text(
+            ["Negative call · <40 mmHg", "Obtain ABG · 40–50 mmHg", "Positive call · >50 mmHg"]
+        )
+        expect(page.locator("#policy-outcomes p").first).to_have_text(
+            re.compile(r"^This policy obtains a confirmatory ABG when TcCO₂ is 40–50 mmHg\.")
+        )
         for metric, (low, median, high) in fixed["outcomes"].items():
             value = page.locator(f'#policy-outcomes [data-metric="{metric}"] strong')
             expect(value).to_contain_text(median)
@@ -89,11 +94,17 @@ def test_live_calculator_and_research_companion(page, width):
             ("below", 0, "Negative call"),
             ("above", -1, "Positive call"),
         ]:
-            tail = page.locator(f'#policy-tail-totals [data-tail="{side}"]')
+            tail = page.locator(f'#policy-histogram #policy-tail-totals [data-tail="{side}"]')
             expect(tail).to_contain_text(f"{histograms['pft']['total'][index] / 100:.2f} per 100")
             expect(tail).to_contain_text(decision)
         page.locator('#policy-strategy input[value="abg_all"]').check()
-        expect(page.locator("#policy-tail-totals [data-tail]")).to_have_text(
+        expect(page.locator("#policy-regions .policy-key")).to_have_text(
+            ["Negative call · None", "Obtain ABG · All readings", "Positive call · None"]
+        )
+        expect(page.locator("#policy-outcomes")).to_contain_text(
+            "This policy obtains a confirmatory ABG for every usable TcCO₂ reading."
+        )
+        expect(page.locator("#policy-histogram #policy-tail-totals [data-tail]")).to_have_text(
             [re.compile(r".*Obtain ABG"), re.compile(r".*Obtain ABG")]
         )
     else:
