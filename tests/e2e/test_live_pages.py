@@ -92,6 +92,8 @@ def test_live_calculator_and_research_companion(page, width):
     expect(page.locator("#policy-outcomes")).to_be_visible()
 
     policy_url = SITE + "#reflex-abg"
+    # Open the deep link as a fresh visit after exercising the subgroup strategy.
+    page.goto("about:blank")
     page.goto(policy_url)
     expect(page).to_have_url(policy_url)
     expect(page.locator("#policy-view")).to_be_visible()
