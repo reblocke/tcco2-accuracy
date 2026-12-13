@@ -7,11 +7,23 @@ from private_inputs import digest, require_digest
 from referral_inputs import GROUPS
 
 from analysis.inputs import ROOT, read
-from analysis.policies import policy_label
+from analysis.policies import METRICS, policy_label
 from tcco2_accuracy.pages_prediction import GROUPS as FIT
 from tcco2_accuracy.reporting.referral_tradeoffs import band, interval, ratio_text
 
-UNITS = "Exploratory comparison of reflex ABG policies. Values are posterior medians (95% credible intervals) per 100 eligible, patient-weighted ABG-tested occasions with a usable TcCO₂. ABGs potentially averted are relative to testing everyone. An ABG resolves arterial status in the model. All displays outside 20–100 mmHg trigger an ABG."
+UNITS = (
+    "Values are posterior medians (pointwise 95% credible intervals) per 100 eligible, "
+    "patient-weighted ABG-tested occasions with a usable TcCO₂. Each selective policy obtains "
+    "an arterial blood gas (ABG) within the stated interval, calls every lower display negative "
+    "and calls every higher display positive. A positive call predicts PaCO₂ ≥45 mmHg. "
+    "An ABG resolves arterial status in the model. ABGs potentially averted are relative to "
+    "testing everyone. The four direct-call outcomes and the two ABG outcomes sum to 100 in "
+    "each draw. Their separately reported medians can sum to a different total."
+)
+CAP_NOTE = (
+    " The exploratory wrong-call caps apply to classified displays from 20 to 100 mmHg. "
+    "The same direct-call rule extends below 20 and above 100 mmHg."
+)
 
 
 def section(title, headers, rows):
@@ -28,11 +40,8 @@ def policy_section(results, groups):
                 [
                     GROUPS[g],
                     policy_label(name, p),
-                    band(p["cuts"]),
-                    *[
-                        interval(p[m], p["places"][m])
-                        for m in ("referral", "efficiency", "FN", "FP")
-                    ],
+                    "Every reading" if name == "all_abg" else band(p["cuts"]),
+                    *[interval(p[m], p["places"][m]) for m in METRICS],
                 ]
             )
     return section(
@@ -40,11 +49,15 @@ def policy_section(results, groups):
         [
             "Population",
             "Policy",
-            "On-grid TcCO₂ for ABG (mmHg, inclusive)",
+            "TcCO₂ for ABG (mmHg, inclusive)",
             "Receives ABG",
             "ABGs potentially averted",
             "Missed PaCO₂ ≥45",
             "False-positive calls",
+            "True-negative calls",
+            "True-positive calls",
+            "ABG with PaCO₂ ≥45",
+            "ABG with PaCO₂ <45",
         ],
         rows,
     )
@@ -275,8 +288,7 @@ def build(results, inputs):
             (
                 "table-1",
                 "All settings referral policies",
-                UNITS
-                + " Each equal cap limits the chance of a wrong negative or positive call at a particular display. Arterial hypercapnia is PaCO₂ ≥45 mmHg.",
+                UNITS + CAP_NOTE,
                 [policy_section(results, ["all"])],
             ),
             (
@@ -301,6 +313,7 @@ def build(results, inputs):
                 "table-s4",
                 "Referral across settings and paired changes in pooled policies",
                 UNITS
+                + CAP_NOTE
                 + " The negative-call comparison counts missed cases avoided. The positive-call comparison counts false-positive calls avoided. Ratios are computed within common posterior draws.",
                 s4,
             ),

@@ -6,12 +6,16 @@ import numpy as np
 from referral_inputs import CAPS, equal_schedule, numerical_holds, tolerance_knots
 from referral_quadrature import paired_difference
 
-from tcco2_accuracy.core.referral_policy import display_policy, evaluate_policy
+from tcco2_accuracy.core.referral_policy import display_policy
+from tcco2_accuracy.core.referral_policy import evaluate_policy as archived_policy
 from tcco2_accuracy.core.referral_tradeoffs import independent_display_policy, paired_tradeoff
+from tcco2_accuracy.core.reflex_abg import evaluate_band_policy
 from tcco2_accuracy.reporting.referral_tradeoffs import band, rate_summary, summarize_ratio
 
 CAP_SEQUENCE = (*CAPS, 0.15)
-METRICS = ("referral", "efficiency", "FN", "FP")
+ARCHIVED_METRICS = ("referral", "efficiency", "FN", "FP")
+METRICS = (*ARCHIVED_METRICS, "TN", "TP", "ABG_positive", "ABG_negative")
+FULL_GRID_CUTS = (19, 101)
 FIXED_CUTS = {"fixed": (39, 51), "fixed_35_55": (34, 56)}
 
 
@@ -20,27 +24,59 @@ def policy_label(name, row):
         return "ABG for all"
     if name in FIXED_CUTS:
         return f"Fixed {band(row['cuts'])} rule"
-    return f"{row['negative_cap']:.0%} maximum risk of a wrong call"
+    return f"{row['negative_cap']:.0%} on-grid wrong-call cap"
+
+
+def check_archived_policy(group, name, joint, cuts, reference):
+    """Reproduce the reviewed tail-referral rule, then check the change on common draws."""
+    old = reference["policies"]["fixed" if name == "fixed" else "cap " + name]
+    archived = archived_policy(joint, cuts)
+    if old["cuts"] != list(cuts) or any(
+        old["median_cri"][metric] != rate_summary(archived[metric])["median_cri"]
+        for metric in ARCHIVED_METRICS
+    ):
+        raise ValueError(f"Named policy differs from reviewed historical reference: {group} {name}")
+    revised = evaluate_band_policy(joint, cuts)
+    changes = {
+        "referral": -archived["off_grid"],
+        "efficiency": archived["off_grid"],
+        "FN": joint[..., 1, 0],
+        "FP": joint[..., 0, -1],
+    }
+    for metric, delta in changes.items():
+        np.testing.assert_allclose(
+            revised[metric],
+            archived[metric] + delta,
+            rtol=0,
+            atol=3e-13,
+            err_msg=f"Tail reassignment differs for {group} {name} {metric}",
+        )
 
 
 def summarize_setting(group, coarse, fine, lo, hi, reference):
-    def absolute(joint, cuts):
-        stats = evaluate_policy(joint, cuts)
-        np.testing.assert_allclose(
-            stats["negative"] + stats["positive"] + stats["referral"], 1, rtol=0, atol=3e-13
-        )
-        if any(
-            np.any(stats[sub] > stats[total] + 3e-13)
-            for sub, total in (("FN", "negative"), ("FP", "positive"), ("off_grid", "referral"))
+    class_totals = (fine.sum(axis=-1), coarse.sum(axis=-1))
+
+    def absolute(joint, totals, cuts, all_abg):
+        stats = evaluate_band_policy(joint, cuts, all_abg=all_abg)
+        for outcomes, total in (
+            (("TN", "FP", "ABG_negative"), totals[..., 0]),
+            (("TP", "FN", "ABG_positive"), totals[..., 1]),
+            (("ABG_negative", "ABG_positive"), stats["referral"]),
+            (("referral", "efficiency"), 1),
         ):
-            raise ArithmeticError(
-                "Classification errors or off-grid referrals exceed their actions"
+            np.testing.assert_allclose(
+                sum(stats[key] for key in outcomes),
+                total,
+                rtol=0,
+                atol=3e-13,
+                err_msg=f"Outcome counts do not reconcile for {group} {cuts} {outcomes}",
             )
         return {m: rate_summary(stats[m])["median_cri"] for m in METRICS}
 
     @lru_cache(maxsize=None)
-    def point(cuts):
-        a, b = absolute(fine, cuts), absolute(coarse, cuts)
+    def point(cuts, all_abg=False):
+        a = absolute(fine, class_totals[0], cuts, all_abg)
+        b = absolute(coarse, class_totals[1], cuts, all_abg)
         places = {}
         for name in METRICS:
             for digits in (2, 1):
@@ -52,12 +88,11 @@ def summarize_setting(group, coarse, fine, lo, hi, reference):
                     break
             else:
                 raise ValueError(f"Unstable printed policy interval: {group} {cuts} {name}")
-        return dict(cuts=list(cuts), places=places, **a)
+        return dict(cuts=list(cuts), all_abg=all_abg, places=places, **a)
 
-    equal_cuts = {"all_abg": (19, 101)}
-    equal_cuts.update({f"{cap:.0%}": display_policy(lo, hi, cap) for cap in CAP_SEQUENCE})
-    cuts = equal_cuts | FIXED_CUTS
-    policies = {name: point(cut) for name, cut in cuts.items()}
+    equal_cuts = {f"{cap:.0%}": display_policy(lo, hi, cap) for cap in CAP_SEQUENCE}
+    cuts = {"all_abg": FULL_GRID_CUTS, **equal_cuts, **FIXED_CUTS}
+    policies = {name: point(cut, name == "all_abg") for name, cut in cuts.items()}
     for cap in CAP_SEQUENCE:
         name = f"{cap:.0%}"
         policies[name] = dict(
@@ -68,21 +103,24 @@ def summarize_setting(group, coarse, fine, lo, hi, reference):
         )
     if reference is not None:
         for name in ("1%", "5%", "10%", "fixed"):
-            old = reference["policies"]["fixed" if name == "fixed" else "cap " + name]
-            if old["cuts"] != policies[name]["cuts"] or any(
-                old["median_cri"][m] != policies[name][m] for m in METRICS
-            ):
-                raise ValueError(f"Named policy differs from reviewed reference: {group} {name}")
+            check_archived_policy(group, name, fine, cuts[name], reference)
 
     curve, comparisons = [], []
     if group == "all":
-        schedule, _ = equal_schedule(lo, hi, tolerance_knots(lo, hi), CAP_SEQUENCE[-1])
-        previous = (19, 101)
-        for cut, knots in schedule.items():
+        # ABG for all and a selective 20–100 band have identical on-grid boundaries.
+        # Include the first positive tolerance so a selective full-grid band is
+        # represented whenever it is attainable, even below the first risk knot.
+        knots = np.unique(np.r_[0, tolerance_knots(lo, hi)])
+        schedule, _ = equal_schedule(lo, hi, knots, CAP_SEQUENCE[-1])
+        curve.append(dict(policies["all_abg"], equal_caps_percent=[]))
+        previous = FULL_GRID_CUTS
+        for cut, caps in schedule.items():
+            if not caps:  # The archived scheduler seeds an empty all-ABG reference.
+                continue
             if cut[0] < previous[0] or cut[1] > previous[1]:
                 raise ArithmeticError("Equal-cap sequence is not nested")
             previous = cut
-            curve.append(dict(point(cut), equal_caps_percent=knots))
+            curve.append(dict(point(cut), equal_caps_percent=caps))
         if any(cut not in schedule for cut in equal_cuts.values()):
             raise ValueError("Named equal-cap policy missing from figure sequence")
         for side, error, other, other_error in (
@@ -98,7 +136,8 @@ def summarize_setting(group, coarse, fine, lo, hi, reference):
             strict = cuts["5%"]
             deltas = []
             for joint in (fine, coarse):
-                stricter, looser = evaluate_policy(joint, strict), evaluate_policy(joint, loose)
+                stricter = evaluate_band_policy(joint, strict)
+                looser = evaluate_band_policy(joint, loose)
                 for metric in (other, other_error):
                     np.testing.assert_array_equal(stricter[metric], looser[metric])
                 extra, avoided = paired_tradeoff(joint, strict, loose, direction=side)
