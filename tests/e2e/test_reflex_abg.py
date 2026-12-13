@@ -20,14 +20,14 @@ STRIP = "#policy-strip"
 HIST = "#policy-histogram"
 OUTCOMES = "#policy-outcomes"
 METRIC_LABELS = {
-    "referrals": "would receive an ABG",
-    "averted": "ABGs could be averted",
-    "trueNegatives": "correct negative calls",
-    "misses": "missed arterial positives",
-    "truePositives": "correct positive calls",
-    "falsePositives": "false-positive calls",
-    "abgPositive": "positive ABG results",
-    "abgNegative": "negative ABG results",
+    "referrals": "call for an ABG in",
+    "averted": "would avoid",
+    "trueNegatives": "correctly rule out hypercapnia in",
+    "misses": "miss it in",
+    "truePositives": "correctly identify hypercapnia in",
+    "falsePositives": "give a false-positive result in",
+    "abgPositive": "show hypercapnia in",
+    "abgNegative": "rule it out in",
 }
 
 
@@ -202,6 +202,16 @@ def assert_outcomes(page, row):
     expect(page.locator("#policy-outcomes-figure")).to_contain_text(
         "pointwise 95% credible intervals"
     )
+    band = region_runs(row)
+    referral = next(((lo, hi) for call, lo, hi in band if call == "refer"), None)
+    if row["id"] == "abg_all":
+        expect(page.locator(OUTCOMES)).to_contain_text("This policy obtains an ABG for everyone")
+    elif referral:
+        low, high = referral
+        bounds = str(low) if low == high else f"{low}–{high}"
+        expect(page.locator(OUTCOMES)).to_contain_text(
+            f"obtains an ABG for displays of {bounds} mmHg"
+        )
     for metric, (low, median, high) in row["outcomes"].items():
         statement = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
         expect(statement).to_contain_text(METRIC_LABELS[metric])

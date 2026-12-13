@@ -13,14 +13,14 @@ const choices = document.getElementById("policy-strategy");
 const radios = choices.querySelectorAll("input");
 const status = document.getElementById("policy-status");
 const outcomeLabels = {
-  trueNegatives: "correct negative calls",
-  misses: "missed arterial positives",
-  truePositives: "correct positive calls",
-  falsePositives: "false-positive calls",
-  referrals: "would receive an ABG",
-  abgPositive: "positive ABG results",
-  abgNegative: "negative ABG results",
-  averted: "ABGs could be averted",
+  trueNegatives: "correctly rule out hypercapnia in",
+  misses: "miss it in",
+  truePositives: "correctly identify hypercapnia in",
+  falsePositives: "give a false-positive result in",
+  referrals: "call for an ABG in",
+  abgPositive: "show hypercapnia in",
+  abgNegative: "rule it out in",
+  averted: "would avoid",
 };
 const callLabels = { negative: "Negative call", refer: "Obtain ABG", positive: "Positive call" };
 
@@ -156,19 +156,22 @@ function renderOutcomes(row) {
     value.textContent = median + " (" + interval + ")";
     const result = document.createElement("span");
     result.dataset.metric = metric;
-    result.append(value, " " + outcomeLabels[metric]);
+    result.append(outcomeLabels[metric] + " ", value);
     return result;
   };
 
   const classifications = document.createElement("p");
-  const opening = row.id === "abg_all" ? "Because everyone receives an ABG, TcCO₂ alone would yield "
-    : "Classification from TcCO₂ alone would yield ";
-  classifications.append(opening, estimate("trueNegatives"), ", ", estimate("misses"), ", ",
+  const band = referralRange(row);
+  const policy = row.id === "abg_all" ? "This policy obtains an ABG for everyone."
+    : band ? "This policy obtains an ABG for displays of " + displayInterval(band) + " mmHg, inclusive."
+    : "This policy classifies every usable display from TcCO₂ alone.";
+  classifications.append(policy + " Per 100 testing occasions, TcCO₂ alone would ",
+    estimate("trueNegatives"), " and ", estimate("misses"), ". It would ",
     estimate("truePositives"), " and ", estimate("falsePositives"), ".");
   const referrals = document.createElement("p");
-  referrals.append("Of the same 100 testing occasions, ", estimate("referrals"), ", with ",
-    estimate("abgPositive"), " and ", estimate("abgNegative"), ". Compared with testing everyone, ",
-    estimate("averted"), ".");
+  referrals.append("The policy would ", estimate("referrals"), " of the 100 occasions. An ABG would ",
+    estimate("abgPositive"), " and ", estimate("abgNegative"), ". Compared with testing everyone, this policy ",
+    estimate("averted"), " ABGs.");
   document.getElementById("policy-outcomes").replaceChildren(classifications, referrals);
 }
 
