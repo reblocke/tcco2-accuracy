@@ -573,6 +573,19 @@ def test_renamed_manuscript_exports_are_detected_before_and_after_deletion(tmp_p
             "Additional ABGs per error avoided (paired)",
             "Ratio of posterior means",
         ],
+        [
+            "Population",
+            "Policy",
+            "TcCO₂ for ABG (mmHg, inclusive)",
+            "Receives ABG",
+            "ABGs potentially averted",
+            "Missed PaCO₂ ≥45",
+            "False-positive calls",
+            "True-negative calls",
+            "True-positive calls",
+            "ABG with PaCO₂ ≥45",
+            "ABG with PaCO₂ <45",
+        ],
     ]
     table = dict(
         title="Referral across settings and paired changes in pooled policies",

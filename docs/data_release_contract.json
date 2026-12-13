@@ -331,6 +331,7 @@
     },
     "policy_panel_columns": [
       ["On-grid TcCO₂ for ABG (mmHg, inclusive)", "ABGs potentially averted", "Missed PaCO₂ ≥45"],
+      ["TcCO₂ for ABG (mmHg, inclusive)", "True-negative calls", "ABG with PaCO₂ <45"],
       ["Call tightened", "Extra ABGs per 100", "Additional ABGs per error avoided (paired)"]
     ]
   },
