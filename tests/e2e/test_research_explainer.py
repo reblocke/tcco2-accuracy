@@ -473,6 +473,29 @@ def test_partial_hold_preserves_other_quantities_and_breaks_series(page, compani
     expect(page.locator(DISTRIBUTION + " .posterior-line")).to_be_visible()
 
 
+def test_companion_loads_while_manuscript_figure_is_pending(page, companion_url):
+    pending = []
+    allow_image = False
+    figure = ROOT / "works-in-progress/paired-prediction.png"
+
+    def serve_figure(route):
+        if allow_image:
+            route.fulfill(path=figure, content_type="image/png")
+        else:
+            pending.append(route)
+
+    page.route("**/paired-prediction.png", serve_figure)
+    page.goto(companion_url, wait_until="load", timeout=10_000)
+    expect(page.locator("#policy-outcomes circle")).to_have_count(4)
+    allow_image = True
+    for route in pending:
+        route.fulfill(path=figure, content_type="image/png")
+    image = page.locator('img[src$="/paired-prediction.png"]')
+    page.get_by_text("Full manuscript prediction figure and caption", exact=True).click()
+    image.scroll_into_view_if_needed()
+    assert image.evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
+
+
 def test_no_script_companion_keeps_both_questions_and_calculator_link(browser, companion_url):
     with browser.new_context(java_script_enabled=False) as context:
         page = context.new_page()
