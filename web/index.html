@@ -108,60 +108,60 @@
 
   <section id="reflex-abg" class="story-section policy-story">
     <h2>Confirmatory ABGs and classification errors by borderline TcCO₂ range</h2>
-    <p>The model compares testing everyone with six policies that use a confirmatory ABG for borderline TcCO₂ readings. Within the 20–100 mmHg display range, readings below the borderline range count as negative for PaCO₂ ≥45 mmHg and readings above it count as positive.</p>
+    <p>Six policies obtain an arterial blood gas (ABG) only when the whole-number TcCO₂ display falls within a referral band, including both endpoints. Each policy classifies lower displays as negative and higher displays as positive for PaCO₂ ≥45 mmHg. A seventh policy obtains an ABG for everyone.</p>
     <p id="policy-status" role="status"></p>
     <div id="policy-view" hidden>
-      <p class="policy-population">Reference population <strong id="policy-setting">All settings</strong></p>
-      <fieldset id="policy-strategy">
-        <legend>Reflex ABG strategy</legend>
-        <div class="policy-choices">
-          <label><input type="radio" name="policy-strategy" value="abg_all"> ABG for all</label>
-          <label><input type="radio" name="policy-strategy" value="cap_1"> <span>1% wrong-call cap<small class="policy-choice-range"></small></span></label>
-          <label><input type="radio" name="policy-strategy" value="cap_5" checked> <span>5% wrong-call cap<small class="policy-choice-range"></small></span></label>
-          <label><input type="radio" name="policy-strategy" value="cap_10"> <span>10% wrong-call cap<small class="policy-choice-range"></small></span></label>
-          <label><input type="radio" name="policy-strategy" value="cap_15"> <span>15% wrong-call cap<small class="policy-choice-range"></small></span></label>
-          <label><input type="radio" name="policy-strategy" value="fixed_40_50"> ABG for 40–50 mmHg</label>
-          <label><input type="radio" name="policy-strategy" value="fixed_35_55"> ABG for 35–55 mmHg</label>
-        </div>
-      </fieldset>
-      <p id="policy-rationale"></p>
+      <div class="policy-controls">
+        <p class="policy-population">Reference population <strong id="policy-setting">All settings</strong></p>
+        <fieldset id="policy-strategy">
+          <legend>Reflex ABG strategy</legend>
+          <div class="policy-choices">
+            <label><input type="radio" name="policy-strategy" value="abg_all"> ABG for all</label>
+            <label><input type="radio" name="policy-strategy" value="cap_1"> <span>1% wrong-call target at 20–100 mmHg<small class="policy-choice-range"></small></span></label>
+            <label><input type="radio" name="policy-strategy" value="cap_5" checked> <span>5% wrong-call target at 20–100 mmHg<small class="policy-choice-range"></small></span></label>
+            <label><input type="radio" name="policy-strategy" value="cap_10"> <span>10% wrong-call target at 20–100 mmHg<small class="policy-choice-range"></small></span></label>
+            <label><input type="radio" name="policy-strategy" value="cap_15"> <span>15% wrong-call target at 20–100 mmHg<small class="policy-choice-range"></small></span></label>
+            <label><input type="radio" name="policy-strategy" value="fixed_40_50"> ABG for 40–50 mmHg</label>
+            <label><input type="radio" name="policy-strategy" value="fixed_35_55"> ABG for 35–55 mmHg</label>
+          </div>
+        </fieldset>
+        <p id="policy-rationale"></p>
+      </div>
       <figure id="policy-strip-figure" class="policy-figure" hidden>
-        <figcaption>Displayed TcCO₂ ranges for each decision</figcaption>
+        <figcaption>Decisions for displays from 20 to 100 mmHg</figcaption>
         <svg id="policy-strip" viewBox="0 0 810 20" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="policy-ticks" aria-hidden="true"><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
         <div class="policy-axis-label">Displayed TcCO₂ (mmHg)</div>
         <div id="policy-regions" aria-live="polite" aria-atomic="true"></div>
-        <p class="policy-overflow">Displays below 20 or above 100 mmHg also refer for an ABG.</p>
+        <p class="policy-overflow"></p>
       </figure>
-      <div class="policy-charts">
-        <figure id="policy-histogram-figure" class="policy-figure" hidden>
-          <figcaption>TcCO₂ displays and classification errors</figcaption>
-          <p id="policy-histogram-caption" class="policy-caption">Each bar groups readings that round to the same display. Heights show posterior means per 100 eligible testing occasions. Hatching shows missed arterial positives and false-positive calls. The vertical line marks the selected TcCO₂ reading.</p>
-          <svg id="policy-histogram" role="img" aria-labelledby="policy-histogram-title" aria-describedby="policy-histogram-caption"></svg>
-          <ul class="policy-histogram-key">
-            <li class="policy-key missed">Missed arterial positive</li>
-            <li class="policy-key false-positive">False-positive call</li>
-          </ul>
-          <p class="policy-overflow">Displays below 20 or above 100 mmHg also refer for an ABG.</p>
-          <details>
-            <summary>Values by TcCO₂ display</summary>
-            <table id="policy-bin-table">
-              <caption>Posterior means per 100 eligible testing occasions. Wrong calls include missed positives after a negative call and false positives after a positive call. Referred displays contribute zero wrong calls.</caption>
-              <thead><tr><th scope="col">TcCO₂ (mmHg)</th><th scope="col">Total</th><th scope="col">Policy decision</th><th scope="col">Wrong calls</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </details>
-        </figure>
-        <figure id="policy-outcomes-figure" class="policy-figure">
-          <figcaption>Modeled outcomes per 100 eligible testing occasions</figcaption>
-          <p class="policy-caption">Points show posterior medians. Lines show pointwise 95% credible intervals. Each row uses the same patient-weighted denominator. ABGs potentially averted are relative to testing everyone.</p>
-          <div id="policy-outcomes"></div>
-        </figure>
-      </div>
+      <figure id="policy-histogram-figure" class="policy-figure" hidden>
+        <figcaption>TcCO₂ displays and classification errors</figcaption>
+        <p id="policy-histogram-caption" class="policy-caption">Each bar shows the modeled frequency of readings that round to the same display from 20 through 100 mmHg. Heights show posterior means per 100 patient-weighted testing occasions. Hatching marks missed positives and false-positive calls. The vertical line marks the selected TcCO₂ reading.</p>
+        <svg id="policy-histogram" role="img" aria-labelledby="policy-histogram-title" aria-describedby="policy-histogram-caption"></svg>
+        <ul class="policy-histogram-key">
+          <li class="policy-key missed">Missed arterial positive</li>
+          <li class="policy-key false-positive">False-positive call</li>
+        </ul>
+        <ul id="policy-tail-totals" aria-label="Displays outside the plotted range"></ul>
+      </figure>
+      <figure id="policy-outcomes-figure" class="policy-figure">
+        <figcaption>Modeled outcomes per 100 eligible, patient-weighted testing occasions</figcaption>
+        <p class="policy-caption">Estimates are posterior medians with pointwise 95% credible intervals. An ABG is positive when PaCO₂ is ≥45 mmHg.</p>
+        <div id="policy-outcomes" aria-live="polite" aria-atomic="true"></div>
+      </figure>
+      <details id="policy-bin-details" hidden>
+        <summary>Values by TcCO₂ display</summary>
+        <table id="policy-bin-table">
+          <caption>Posterior means per 100 eligible testing occasions. Wrong calls include missed positives after a negative call and false positives after a positive call. Referred displays contribute zero wrong calls.</caption>
+          <thead><tr><th scope="col">TcCO₂ (mmHg)</th><th scope="col">Total</th><th scope="col">Policy decision</th><th scope="col">Wrong calls</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
       <p id="policy-disclosure" class="note">These strategies use a whole-number device display. The model integrates over the readings that round to that display. Each strategy assumes a usable TcCO₂ and a timely, definitive ABG whenever it calls for referral. Outcomes are modeled per 100 eligible testing occasions. Actual ABG use, arterial punctures, calibration and clinical impact were unmeasured.</p>
     </div>
-    <p class="policy-fallback">The manuscript compares testing everyone, four rules allowing a 1%, 5%, 10% or 15% modeled chance of a wrong call at each classified display, and two rules that refer displays from 40–50 or 35–55 mmHg, inclusive. Held, unclassified and off-grid displays go to an ABG.</p>
-    <p class="policy-fallback">For every 100 eligible, patient-weighted occasions with a usable skin reading, the analysis estimates referrals, ABGs potentially averted, missed arterial positives and false-positive calls. It assumes a timely, definitive ABG after referral. Actual changes in ABG use and new arterial punctures were unmeasured.</p>
+    <p class="policy-fallback">Four policies use wrong-call targets of 1%, 5%, 10% or 15% to select a referral band on the 20–100 mmHg grid. Two use fixed bands of 40–50 or 35–55 mmHg. Under all six policies, a usable display below 20 mmHg counts as negative and one above 100 mmHg counts as positive. The ABG-for-all comparison refers both groups.</p>
+    <p class="policy-fallback">The model estimates correct calls, missed positives, false positives, positive and negative confirmatory ABGs, and ABGs potentially averted per 100 patient-weighted testing occasions. It assumes a timely, definitive ABG after referral.</p>
     <p class="story-source"><a href="https://github.com/reblocke/tcco2-accuracy/blob/main/ANALYSIS_SPEC.md">Seven manuscript strategies</a> · <a href="https://github.com/reblocke/tcco2-accuracy/blob/main/works-in-progress/referral-tables.md">Earlier reviewed policy tables</a></p>
   </section>
 

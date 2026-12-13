@@ -1,6 +1,8 @@
 # Release of the pooled reflex ABG comparison
 
-**Approved December 9, 2026.** This release provides the seven All settings policy rows for the research companion. Each policy classifies a whole-number TcCO₂ display or refers it for an ABG. The comparison estimates how often each strategy would refer for an ABG, miss a PaCO₂ ≥45 mmHg or make a false-positive call. The display histograms and subgroup policy rows were released separately on December 12, 2026. [Histogram release record](../models/pages/reflex-abg-histograms-release.json) [Approved pooled file](../models/pages/pooled-reflex-abg.json) · [Pooled release record](../models/pages/pooled-reflex-abg-release.json) · [Current app guide](WEB_APP.md#reflex-abg-strategies)
+**Historical v1 release, approved December 9, 2026.** The [current policy specification](../ANALYSIS_SPEC.md#modeled-implications-for-arterial-sampling) records the subsequent change to off-grid calls.
+
+This release provides the seven All settings policy rows for the research companion. Each policy classifies a whole-number TcCO₂ display or refers it for an ABG. The comparison estimates how often each strategy would refer for an ABG, miss a PaCO₂ ≥45 mmHg or make a false-positive call. The display histograms and subgroup policy rows were released separately on December 12, 2026. [v1 histogram receipt](https://github.com/reblocke/tcco2-accuracy/blob/bf967c699684308a51547b9736964ca5d6cc2606/models/pages/reflex-abg-histograms-release.json) · [v1 pooled receipt](https://github.com/reblocke/tcco2-accuracy/blob/bf967c699684308a51547b9736964ca5d6cc2606/models/pages/pooled-reflex-abg-release.json) · [Current app guide](WEB_APP.md#reflex-abg-strategies)
 
 ## Approved asset
 

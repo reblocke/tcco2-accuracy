@@ -486,7 +486,7 @@ def test_companion_loads_while_manuscript_figure_is_pending(page, companion_url)
 
     page.route("**/paired-prediction.png", serve_figure)
     page.goto(companion_url, wait_until="load", timeout=10_000)
-    expect(page.locator("#policy-outcomes circle")).to_have_count(4)
+    expect(page.locator("#policy-outcomes [data-metric] strong")).to_have_count(8)
     allow_image = True
     for route in pending:
         route.fulfill(path=figure, content_type="image/png")

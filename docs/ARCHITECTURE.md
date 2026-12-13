@@ -23,7 +23,7 @@ The repository-root `analysis/` package verifies cached scientific inputs, selec
 
 - `research.js` links the predicted PaCO₂, the plots across TcCO₂ readings and the arterial distribution on the homepage. `paired.js` runs the Quick calculator at `calculator.html`.
 - `public-prediction.js` verifies the lookup and rounded drawing coordinates. `distribution.js` overlays the area-scaled likelihood on the homepage and draws a separate relative-likelihood panel in the Quick calculator. `reading-overview.js` uses the released reference density on the interval plot’s arterial axis.
-- `reflex-policy.js` uses the selected population and reading to display whole-number device policies. The histogram release supplies rounded per-display counts and the three subgroup summaries. The separately verified pooled file supplies All settings policy rows. Policy outcome estimates come from the manuscript results.
+- `reflex-policy.js` uses the selected population and reading to display whole-number device policies. The histogram release supplies rounded per-display counts and the three subgroup summaries. The separately verified pooled file supplies All settings policy rows. The page draws 81 integer bars, summarizes both tails separately, and reports the six outcomes and two totals from the manuscript draws.
 - `lookup.js` handles the synthetic example and local summary lookup. `app.js` passes advanced prior uploads to `web/pyodide_worker.js`, which runs Python with a setting-specific public agreement kernel.
 - The research page also explains signed disagreement for a future paired observation. [Web app methods and controls](WEB_APP.md)
 

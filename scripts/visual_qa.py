@@ -126,8 +126,9 @@ def _capture_released_reflex_policy(page, device):
     """Capture the release at the default strategy and under a subgroup’s fixed rule."""
     section = page.locator("#reflex-abg")
     section.locator('#policy-strategy input[value="cap_5"]:checked').wait_for()
-    page.locator("#policy-outcomes circle").first.wait_for()
-    assert page.locator("#policy-outcomes circle").count() == 4
+    outcomes = page.locator("#policy-outcomes [data-metric]")
+    outcomes.first.wait_for()
+    assert outcomes.count() == 8
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     section.screenshot(path=OUTPUT_DIR / f"{device}-pooled-reflex-abg-5pct.png")
     contract = json.loads((ROOT / "docs/data_release_contract.json").read_bytes())
@@ -136,7 +137,8 @@ def _capture_released_reflex_policy(page, device):
         page.locator('#policy-strategy input[value="fixed_40_50"]').check()
         bars = page.locator("#policy-histogram rect[data-bin]")
         bars.first.wait_for(state="attached")
-        assert bars.count() == 83
+        assert bars.count() == 81
+        assert page.locator("#policy-tail-totals [data-tail]").count() == 2
         section.screenshot(path=OUTPUT_DIR / f"{device}-ambulatory-reflex-abg.png")
         page.select_option("#explainer-setting", "all")
         page.locator('#policy-strategy input[value="cap_5"]').check()

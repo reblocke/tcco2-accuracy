@@ -1,10 +1,16 @@
 # TcCO2 Accuracy — Decisions
 
+## Apply the referral band to all usable displays, December 12, 2026
+
+The investigator specified that the numeric referral band governs all usable rounded TcCO₂ displays for each selective strategy. Classify every lower display as negative and every higher display as positive. ABG for all continues to refer every eligible occasion. Earlier analyses used the 20–100 mmHg qualification grid as an additional referral rule. The revised policy retains the same on-grid cutoffs and display frequencies. A percentage target describes how the band was chosen on the grid. Risk outside the grid was not qualified at that target.
+
+The active evaluation partitions each draw into four direct-call outcomes and two referred ABG results. ABGs potentially averted sum the four direct-call outcomes on the same draw. Both tails are displayed as grouped frequencies. Each outcome and derivative has its own posterior median and pointwise 95% credible interval. The earlier packet and release receipts retain the original rule. [Scientific specification](../ANALYSIS_SPEC.md#modeled-implications-for-arterial-sampling) · [Companion guide](WEB_APP.md#reflex-abg-strategies)
+
 ## Prediction and confirmatory ABGs in the research companion, December 12, 2026
 
 The companion overlays the arterial reference density, the likelihood scaled to unit area over its released grid, and the predicted density. The prediction overview repeats the reference density along its arterial axis. Both displays use the existing rounded coordinates.
 
-The policy comparison uses the prediction’s population and a separate rounded-display histogram. A bar’s height is the posterior mean per 100 eligible testing occasions. Its disposition and hatched error portion depend on the selected rule for PaCO₂ ≥45 mmHg. Policy outcomes use the manuscript medians and pointwise credible intervals. The two off-grid bins always refer. The approved histogram contains rounded totals, the error portions needed by the seven rules and the three subgroup summaries. The existing pooled file supplies the All settings outcomes. [Companion guide](WEB_APP.md#reflex-abg-strategies) · [Governance](DATA_GOVERNANCE.md)
+The policy comparison uses the prediction’s population and a separate rounded-display histogram. A bar’s height is the posterior mean per 100 eligible testing occasions. Its disposition and hatched error portion depend on the selected rule for PaCO₂ ≥45 mmHg. Policy outcomes use the manuscript medians and pointwise credible intervals. In the initial release, the two off-grid bins always referred. The approved histogram contains rounded totals, the error portions needed by the seven rules and the three subgroup summaries. The existing pooled file supplies the All settings outcomes. [Companion guide](WEB_APP.md#reflex-abg-strategies) · [Governance](DATA_GOVERNANCE.md)
 
 ## Reflex ABG comparators and linked arterial thresholds, December 8, 2026
 

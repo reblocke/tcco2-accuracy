@@ -1,6 +1,5 @@
 """Capture the policy comparison at desktop and phone sizes using invented outcomes."""
 
-import base64
 from pathlib import Path
 
 import pytest
@@ -11,35 +10,6 @@ from test_reflex_abg import policy_url as policy_url
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / ".pytest_tmp/visual-qa/reflex-policy"
-
-
-def assert_painted_medians(page, exhibit):
-    # With ABG-for-all each credible interval collapses to its median. Every dot must still
-    # produce a visible footprint at the edge of its scale in the browser's final pixels.
-    for row in exhibit.locator("#policy-outcomes [data-metric]").all():
-        rendered = row.screenshot()
-        without = row.screenshot(style="#policy-outcomes circle {visibility: hidden !important}")
-        screenshots = [base64.b64encode(png).decode("ascii") for png in (rendered, without)]
-        painted = page.evaluate(
-            """async images => {
-                async function pixels(encoded) {
-                    const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-                    const image = await createImageBitmap(new Blob([bytes], {type: "image/png"}));
-                    const canvas = new OffscreenCanvas(image.width, image.height);
-                    const context = canvas.getContext("2d");
-                    context.drawImage(image, 0, 0);
-                    return context.getImageData(0, 0, image.width, image.height).data;
-                }
-                const [visible, hidden] = await Promise.all(images.map(pixels));
-                let count = 0;
-                for (let i = 0; i < visible.length; i += 4) {
-                    if (Math.abs(visible[i] - hidden[i]) > 32) count++;
-                }
-                return count;
-            }""",
-            screenshots,
-        )
-        assert painted >= 20, f"{row.get_attribute('data-metric')} median changed {painted} pixels"
 
 
 @pytest.mark.parametrize(("layout", "width"), [("desktop", 1280), ("mobile", 375)])
@@ -78,10 +48,10 @@ def test_synthetic_policy_visuals(new_context, policy_url, layout, width):
             overlays = exhibit.locator("#policy-histogram rect[data-error]")
             patterns = overlays.evaluate_all("nodes => nodes.map(n => getComputedStyle(n).fill)")
             assert len(set(patterns)) == 2 and all("url(" in pattern for pattern in patterns)
-            expect(exhibit.locator("#policy-outcomes .policy-ci").first).not_to_have_css(
-                "stroke", "none"
-            )
-        else:
-            assert_painted_medians(page, exhibit)
+        values = exhibit.locator("#policy-outcomes [data-metric] strong")
+        expect(values).to_have_count(8)
+        assert values.evaluate_all(
+            "nodes => nodes.every(n => Number(getComputedStyle(n).fontWeight) >= 600 && n.getClientRects().length)"
+        )
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         exhibit.screenshot(path=OUTPUT / f"synthetic-policy-{layout}-{strategy}.png")

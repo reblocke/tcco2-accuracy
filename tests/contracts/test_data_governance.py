@@ -364,6 +364,22 @@ def test_public_policy_requires_approved_source_and_bytes_in_current_tree_and_hi
     )
 
 
+def test_superseded_policy_bytes_are_limited_to_their_historical_paths():
+    contract = _contract()
+    source = "models/pages/pooled-reflex-abg.json"
+    old = b'{"version":"pooled_reflex_abg_v1","policies":[]}'
+    contract["history"]["superseded_policy_sha256"] = {source: [hashlib.sha256(old).hexdigest()]}
+    assert (
+        _HISTORY_CHECK_MODULE.public_export_rule(source, old, contract)
+        == "unapproved_pooled_reflex_abg"
+    )
+    assert _HISTORY_CHECK_MODULE._blob_rule_ids(source, old, contract) == []
+    for path, content in (("renamed.json", old), (source, old + b" ")):
+        assert "unapproved_pooled_reflex_abg" in _HISTORY_CHECK_MODULE._blob_rule_ids(
+            path, content, contract
+        )
+
+
 def test_histogram_exports_are_checked_in_the_tree_and_after_deletion(tmp_path):
     contract = _contract()
     contract.pop("reflex_abg_histograms", None)
@@ -374,6 +390,7 @@ def test_histogram_exports_are_checked_in_the_tree_and_after_deletion(tmp_path):
         "models/pages/reflex-abg-histograms-release.json": b"unreviewed",
         "web/assets/data/reflex-abg-histograms.json": b"generated",
         "outside.json": json.dumps(wrapped).encode(),
+        "new-wrapper.json": json.dumps({**wrapped, "version": "reflex_abg_histograms_v2"}).encode(),
         "rename.backup": json.dumps([invented]).encode(),
     }
     expected = dict.fromkeys(paths, "unapproved_reflex_abg_histograms")
