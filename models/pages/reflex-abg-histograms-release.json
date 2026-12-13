@@ -1,0 +1,14 @@
+{
+  "version": "reflex_abg_histograms_v1",
+  "approval_date": "2026-12-12",
+  "sha256": "6aeeceae2ac37e81beec2b93b35a6c53b45af396ab649d3ffd1d31185e68b17b",
+  "bytes": 8437,
+  "repository_path": "models/pages/reflex-abg-histograms.json",
+  "staged_path": "web/assets/data/reflex-abg-histograms.json",
+  "source_revision": "f3c9cae965cbc91e5e5e8ba2f4d8594b22145989",
+  "exporter_revision": "aa6e6a3d9e7cb59b2c80182696109b4417ef78ce",
+  "source_result": "Joint rounded-display frequencies and error portions from the empirical manuscript analysis, with subgroup policies from Table S4. The separately released All settings policies come from Table 1.",
+  "authorization": "The investigator approved this exact file for the public repository, PR #40 and GitHub Pages after empirical reproduction and private desktop and mobile browser checks.",
+  "verification": "Both integration orders gave the same published histogram values. The replay checked 83 display bins in each of four reference populations, including both overflow referrals, and reconciled all 28 population–strategy combinations and their four outcomes to Tables 1 and S4 at manuscript precision. Desktop and mobile checks exercised each population and strategy with the replayed files.",
+  "disclosure": "These strategies use a whole-number device display. The model integrates over the readings that round to that display. Each strategy assumes a usable TcCO₂ and a timely, definitive ABG whenever it calls for referral. Outcomes are modeled per 100 eligible testing occasions. Actual ABG use, arterial punctures, calibration and clinical impact were unmeasured."
+}

@@ -4,7 +4,7 @@
 
 The companion overlays the arterial reference density, the likelihood scaled to unit area over its released grid, and the predicted density. The prediction overview repeats the reference density along its arterial axis. Both displays use the existing rounded coordinates.
 
-The policy comparison uses the prediction’s population and a separate rounded-display histogram. A bar’s height is the posterior mean per 100 eligible testing occasions. Its disposition and hatched error portion depend on the selected rule for PaCO₂ ≥45 mmHg. Policy outcomes use the manuscript medians and pointwise credible intervals. The two off-grid bins always refer. Only the per-bin totals and the error portions needed by the seven rules are eligible for exact-file release review. [Companion guide](WEB_APP.md#reflex-abg-strategies) · [Governance](DATA_GOVERNANCE.md)
+The policy comparison uses the prediction’s population and a separate rounded-display histogram. A bar’s height is the posterior mean per 100 eligible testing occasions. Its disposition and hatched error portion depend on the selected rule for PaCO₂ ≥45 mmHg. Policy outcomes use the manuscript medians and pointwise credible intervals. The two off-grid bins always refer. The approved histogram contains rounded totals, the error portions needed by the seven rules and the three subgroup summaries. The existing pooled file supplies the All settings outcomes. [Companion guide](WEB_APP.md#reflex-abg-strategies) · [Governance](DATA_GOVERNANCE.md)
 
 ## Reflex ABG comparators and linked arterial thresholds, December 8, 2026
 

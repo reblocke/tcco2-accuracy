@@ -28,7 +28,7 @@ For each of `referrals`, `averted`, `misses` and `falsePositives`, a three-eleme
 
 ## Rounded TcCO₂ display histograms
 
-`reflex_abg_histograms_v1` stores 83 bins per reference population in increasing display order, covering the region below 20 mmHg, each integer from 20 through 100 mmHg, and above 100 mmHg. `total` is the posterior-mean number of occasions in each bin per 100 eligible, patient-weighted occasions. The file stores integer hundredths. Divide by 100 to display the height. The unrounded heights sum to 100 within each population. Rounding each bar separately can change the sum.
+The approved file `models/pages/reflex-abg-histograms.json` uses schema `reflex_abg_histograms_v1`. It stores 83 bins per reference population in increasing display order, covering the region below 20 mmHg, each integer from 20 through 100 mmHg, and above 100 mmHg. `total` is the posterior-mean number of occasions in each bin per 100 eligible, patient-weighted occasions. The file stores integer hundredths. Divide by 100 to display the height. The unrounded heights sum to 100 within each population. Rounding each bar separately can change the sum.
 
 `missed` gives the arterial-positive portion where any strategy makes a negative call. `falsePositive` gives the arterial-negative portion where any strategy makes a positive call. These fields use the same units as `total`. Null means no published strategy makes the corresponding call in that bin. Zero is a rounded numerical value. Both overflow bins always refer for an ABG.
 

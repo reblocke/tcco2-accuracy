@@ -19,9 +19,9 @@ for display, and predicted PaCO₂. Change the reference population to
 compare predictions at the same reading. [Prediction controls](../web/index.html#results-across-settings)
 
 The homepage displays all seven confirmatory ABG strategy choices and the
-outcomes as soon as the selected population’s policy data load. With a verified
-histogram, switching strategies updates the disposition of each whole-number
-device display. Bar heights stay fixed for that population. [Reflex ABG comparison](../web/index.html#reflex-abg)
+outcomes as soon as the selected population’s policy data load. For each of the
+four populations, switching strategies updates the decision and modeled errors
+for each whole-number device display. Bar heights stay fixed for that population. [Reflex ABG comparison](../web/index.html#reflex-abg)
 
 The research page also provides a synthetic example and an advanced calculator
 for local CSV or XLSX priors. [Local tools](WEB_APP.md#local-tools-and-agreement-estimates) · [Advanced calculator](../web/index.html#advanced)
@@ -38,7 +38,7 @@ the Python allowlist into `web/assets/py/` and these public assets into
 | --- | --- |
 | `conditional-lookup.json` and `prediction-plots.json` | Approved four-setting TriNetX summaries and rounded drawing coordinates for the calculator and the prediction companion |
 | `pooled-reflex-abg.json` | Approved All settings policy summary loaded with the homepage |
-| `reflex-abg-histograms.json` | Four rounded display histograms, error portions and three subgroup policy summaries. Staging requires a separate release receipt and checksum. |
+| `reflex-abg-histograms.json` | Approved rounded display frequencies and error portions for all four populations, plus three subgroup policy summaries. The release contract pins the file and its receipt. |
 | `synthetic-lookup.json` | Illustrative predictions under an invented arterial prior |
 | `summary.json` and `main.npz`, `icu.npz`, `arf.npz`, `lft.npz` | Agreement comparison and public kernels used by the advanced calculator |
 
@@ -63,6 +63,6 @@ TCCO2_LIVE_PAGES=1 uv run --locked pytest -q tests/e2e/test_live_pages.py --trac
 The test uses the public 47 mmHg example at desktop and mobile widths. It checks
 the companion at the homepage URL, the linked setting change, the reflex ABG
 selector, navigation to and from the Quick calculator, and a legacy deep link.
-It compares the released lookup, drawing coordinates and policy responses against the checkout. The command
+It compares the served prediction lookup, drawing coordinates, pooled strategies and four-setting histogram with the files in that checkout. The command
 records results in `.pytest_tmp/e2e/live-pages.xml`. Routine CI exercises a
 locally staged site. [Browser validation](VALIDATION.md#browser-contract-and-static-app)

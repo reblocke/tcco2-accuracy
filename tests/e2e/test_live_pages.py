@@ -76,6 +76,12 @@ def test_live_calculator_and_research_companion(page, width):
         expect(page.locator("#policy-histogram [data-selected-reading]")).to_have_attribute(
             "data-selected-reading", "58"
         )
+        page.locator('#policy-strategy input[value="fixed_40_50"]').check()
+        fixed = next(r for r in histograms["pft"]["policies"] if r["id"] == "fixed_40_50")
+        expect(page.locator("#policy-regions")).to_contain_text("40–50")
+        for metric, (_, median, _) in fixed["outcomes"].items():
+            value = page.locator(f'#policy-outcomes [data-metric="{metric}"] .policy-value b')
+            expect(value).to_have_text(median)
     else:
         expect(page.locator("#policy-status")).to_contain_text(
             "Policy results for Ambulatory are unavailable."

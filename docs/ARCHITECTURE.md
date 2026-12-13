@@ -36,9 +36,9 @@ which records the bundle checksum and staged assets. The page pins the upload sc
 be edited by hand.
 
 The staged data comprise the approved conditional lookup, rounded prediction
-plots, pooled reflex ABG summary, synthetic lookup, agreement summary, and four
-public NPZ agreement kernels. The policy histogram is staged only with its own
-receipt, whole-file checksum and allowlist entry. The separate Python allowlist provides the browser
+plots, pooled reflex ABG summary, four-setting policy histogram, synthetic lookup,
+agreement summary and four public NPZ agreement kernels. Staging checks the histogram
+and its release receipt against the hashes in the release contract. The separate Python allowlist provides the browser
 contract. [Deployment and asset names](DEPLOY_PAGES.md) · [Release contract](data_release_contract.json)
 
 ## Data Strategy

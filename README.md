@@ -79,8 +79,9 @@ virtual environment, dependency cache, and staged public web assets there;
 the source checkout is not staged. The server remains active until `Ctrl-C`.
 At <http://127.0.0.1:8000/>, change the observed TcCO₂ or reference population
 to see the predicted PaCO₂. The homepage also shows which TcCO₂ readings
-prompt a confirmatory ABG under each of seven strategies and the modeled
-outcomes per 100 testing occasions. Choose **Quick calculator** to start
+prompt a confirmatory ABG under each of seven strategies. For each of the four
+reference populations, the histogram shows modeled display frequencies and
+classification errors per 100 eligible testing occasions. Choose **Quick calculator** to start
 with a blank reading.
 
 ```bash

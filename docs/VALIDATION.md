@@ -200,8 +200,8 @@ The 75-row Figshare replay gives Var(estimated tau2) 8.108117 mmHg⁴, endpoint 
   manuscript Tables 1 and S4. Monte Carlo variation in bar heights can cross the last displayed
   hundredth. The public summaries retain the manuscript’s reporting precision.
 - After a Pages release, use the [live smoke test](DEPLOY_PAGES.md#verify-the-live-deployment)
-  to check the deployed user paths and approved asset bytes. On selecting Ambulatory, the test
-  expects subgroup results if a histogram is approved and a population-specific notice otherwise.
+  to check the deployed user paths and approved asset bytes. At both viewport widths, the test
+  selects Ambulatory, changes strategy and checks the referral range and four outcome medians.
   These checks establish software behavior. Independent prediction coverage, threshold calibration,
   and clinical impact remain unmeasured.
 - Scientific claim: browser-facing outputs are a serialization of the authoritative Python model, not
