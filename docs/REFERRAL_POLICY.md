@@ -1,8 +1,10 @@
 # Two-step classification of arterial PaCO₂ ≥45 mmHg
 
-The current manuscript compares seven strategies on the same rounded-display joint law. The pooled figure follows equal wrong-call caps from ABG for all through 15%, with separate markers for two fixed referral intervals. The reflex policy comparison is exploratory. Table S4 retains the two 10% to 5% directional comparisons at a fixed opposite cap of 5%. The dated sections below specify the numerical method and historical extensions. [Active reporting contract](../ANALYSIS_SPEC.md) · [Historical policies](../archive/README.md)
+The current manuscript compares seven strategies for arterial PaCO₂ ≥45 mmHg under the same model of rounded TcCO₂ displays. For six strategies, any usable display below the inclusive referral band is called negative and any display above it is called positive. Only an in-band display prompts a confirmatory ABG. ABG for all refers every occasion. The four percentage targets select bands on the evaluated grid of 20–100 mmHg. The two fixed bands are 40–50 and 35–55 mmHg. [Analysis specification](../ANALYSIS_SPEC.md#modeled-implications-for-arterial-sampling)
 
-Each policy either refers a testing occasion for an ABG or classifies it from TcCO₂ alone. A percentage policy sets the maximum modeled chance of a wrong call at each display it classifies. The fixed rules refer displays of 40–50 or 35–55 mmHg, inclusive. Every policy refers both off-grid tails. Model counts are per 100 eligible, patient-weighted testing occasions. Actual ABG use and new arterial punctures were unmeasured. [Historical device-policy figures and tables](../works-in-progress/README.md#evidence-and-questions-for-review)
+For each strategy, the model counts four possible TcCO₂-only outcomes and two possible ABG results on the same posterior draws. ABGs potentially averted equal the number classified from TcCO₂ alone. Results use 100 eligible, patient-weighted occasions as their denominator. The pooled figure compares successive percentage targets and the fixed bands. Table S4 also retains the two directional comparisons at a fixed opposite cap of 5%. Actual ABG use and arterial punctures were unmeasured.
+
+The dated specifications below document the earlier rule, which referred both tails. The December 12 band correction supersedes that assumption for the active manuscript and companion. [Decision record](DECISIONS.md#apply-the-referral-band-to-all-usable-displays-december-12-2026) · [Historical exhibits](../archive/README.md)
 
 ## Post hoc specification, November 24, 2026
 

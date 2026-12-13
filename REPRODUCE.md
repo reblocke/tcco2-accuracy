@@ -61,13 +61,14 @@ The browser has separate inputs, staging and verification. `make stage-web` stag
 
 ## Prepare the policy histogram for release review
 
-On the controlled host, supply the reviewed referral cache, equal-policy reports, merged empirical manuscript packet and its independently recorded manifest SHA-256. Use an empty private directory for the candidate and its verification record.
+On the controlled host, keep the reviewed v1 manuscript packet and its independent manifest checksum. Run the current empirical manuscript build into a separate private directory to obtain the band-policy packet. Supply both packets, the original referral cache, and the equal-policy reports. Create an empty private directory for the two candidate files and their verification record.
 
 ```sh
 uv run --locked --group manuscript python scripts/manuscript/export_policy_histograms.py \
   --cache "$REFERRAL_CACHE" --reference "$EQUAL_REPORTS" \
-  --packet "$MANUSCRIPT_PACKET" --packet-sha256 "$REVIEWED_PACKET_SHA256" \
+  --packet "$REVIEWED_V1_PACKET" --packet-sha256 "$REVIEWED_V1_PACKET_SHA256" \
+  --active-packet "$BAND_POLICY_PACKET" \
   --out "$HISTOGRAM_REVIEW_DIR"
 ```
 
-The exporter checks all four populations against both integration orders and Tables 1 and S4. Public staging requires approval of the exact candidate bytes. [Release fields](data_dictionary.md#rounded-tcco₂-display-histograms) · [Data governance](docs/DATA_GOVERNANCE.md)
+The exporter checks both integration orders, all 83 bins in each population and all 28 population–strategy combinations against both versions of Tables 1 and S4. It verifies the change in each historical outcome on the same draws and writes the pooled and histogram candidates. Public staging requires approval of both exact files. [Release fields](data_dictionary.md#rounded-tcco₂-display-histograms) · [Data governance](docs/DATA_GOVERNANCE.md)

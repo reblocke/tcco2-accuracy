@@ -211,7 +211,9 @@ def test_pooled_policy_nested_fields_remain_aggregate_after_repinning(
         "wrong_denom",
         "omitted_error",
         "unneeded_error",
-        "overflow_error",
+        "missing_low_tail_error",
+        "missing_high_tail_error",
+        "wrong_tail_class",
         "cutoffs",
     ],
 )
@@ -222,7 +224,7 @@ def test_histogram_staging_requires_reviewed_masked_integer_bins(checkout, tmp_p
     rows = json.loads((checkout / pooled["source"]).read_bytes())["policies"]
     name = "reflex-abg-histograms.json"
     release = {
-        "version": "reflex_abg_histograms_v1",
+        "version": "reflex_abg_histograms_v2",
         "source": "models/pages/" + name,
         "staged": "web/assets/data/" + name,
         "receipt": "models/pages/reflex-abg-histograms-release.json",
@@ -244,6 +246,9 @@ def test_histogram_staging_requires_reviewed_masked_integer_bins(checkout, tmp_p
         "pooled_policy_sha256": pooled["sha256"],
         "groups": groups,
     }
+    for g in groups.values():
+        g["missed"][0] = 1
+        g["falsePositive"][-1] = 2
     group = groups["pft"]
     if defect == "pooled_hash":
         doc["pooled_policy_sha256"] = "0" * 64
@@ -257,8 +262,12 @@ def test_histogram_staging_requires_reviewed_masked_integer_bins(checkout, tmp_p
         group["missed"][1] = None
     elif defect == "unneeded_error":
         group["missed"][81] = 0
-    elif defect == "overflow_error":
-        group["falsePositive"][-1] = 0
+    elif defect == "missing_low_tail_error":
+        group["missed"][0] = None
+    elif defect == "missing_high_tail_error":
+        group["falsePositive"][-1] = None
+    elif defect == "wrong_tail_class":
+        group["falsePositive"][0] = 0
     elif defect == "cutoffs":
         group["policies"][0]["negative"] = [20, 21]
     content = json.dumps(doc).encode()

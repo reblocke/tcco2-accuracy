@@ -227,9 +227,9 @@ def referral(pooled, out):
     key.text(
         0.59,
         0.843,
-        "A positive call means PaCO₂ ≥45 mmHg. At any display\n"
-        "called positive or negative, the modeled risk of a wrong\n"
-        f"call is at most 1%. This triggers an ABG at {lo + 1}–{hi - 1} mmHg.",
+        "A positive call predicts PaCO₂ ≥45 mmHg. The 1% cap\n"
+        "applies to classified displays from 20 to 100 mmHg.\n"
+        f"This policy obtains an ABG at {lo + 1}–{hi - 1} mmHg, inclusive.",
         va="top",
         fontsize=9.4,
         linespacing=1.35,
@@ -237,18 +237,19 @@ def referral(pooled, out):
     key.text(
         0.59,
         0.50,
-        "Both limits are inclusive. Every policy also triggers an ABG\n"
-        "for displays outside 20–100 mmHg.",
+        "Each selective policy calls every lower reading negative\n"
+        "and every higher reading positive, including readings\n"
+        "below 20 or above 100 mmHg.",
         va="top",
         fontsize=9.4,
         linespacing=1.35,
     )
     key.text(
         0.59,
-        0.26,
-        "All reflex policies are exploratory. The line joins equal\n"
-        "tolerances. Symbols show posterior medians and bars\n"
-        "show marginal 95% credible intervals.",
+        0.18,
+        "The line joins exploratory equal-cap policies from ABG\n"
+        "for all. Symbols show posterior medians and bars show\n"
+        "pointwise 95% credible intervals.",
         va="top",
         fontsize=9.4,
         linespacing=1.35,

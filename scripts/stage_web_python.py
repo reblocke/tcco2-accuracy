@@ -66,7 +66,17 @@ def _check_policy_row(row: dict, strategy: str) -> None:
         or set(row) != {"id", "negative", "positive", "outcomes"}
         or row["id"] != strategy
         or not isinstance(row["outcomes"], dict)
-        or set(row["outcomes"]) != {"referrals", "averted", "misses", "falsePositives"}
+        or set(row["outcomes"])
+        != {
+            "referrals",
+            "averted",
+            "misses",
+            "falsePositives",
+            "trueNegatives",
+            "truePositives",
+            "abgPositive",
+            "abgNegative",
+        }
     ):
         raise ValueError("Unexpected fields in pooled policy export")
 
@@ -158,7 +168,7 @@ def _policy_bytes(repo: Path, release: dict, page: str, name: str, version: str)
 
 
 def _verified_policy(repo: Path, release: dict, page: str) -> bytes:
-    content = _policy_bytes(repo, release, page, POLICY_NAME, "pooled_reflex_abg_v1")
+    content = _policy_bytes(repo, release, page, POLICY_NAME, "pooled_reflex_abg_v2")
     doc = json.loads(content)
     if set(doc) != {"version", "setting", "policies"} or (
         doc["version"] != release["version"] or doc["setting"] != "all"
@@ -169,7 +179,7 @@ def _verified_policy(repo: Path, release: dict, page: str) -> bytes:
 
 
 def _verified_histograms(repo: Path, release: dict, page: str, pooled: bytes) -> bytes:
-    content = _policy_bytes(repo, release, page, HISTOGRAM_NAME, "reflex_abg_histograms_v1")
+    content = _policy_bytes(repo, release, page, HISTOGRAM_NAME, "reflex_abg_histograms_v2")
     doc = json.loads(content)
     if (
         set(doc) != {"version", "pooled_policy_sha256", "groups"}
@@ -195,8 +205,13 @@ def _verified_histograms(repo: Path, release: dict, page: str, pooled: bytes) ->
             raise ValueError("Invalid rounded histogram denominator")
         for field, side in (("missed", "negative"), ("falsePositive", "positive")):
             for index, value in enumerate(group[field]):
-                display = index + 19  # 19 and 101 stand for open-ended referral regions.
-                needed = any(r[side] and r[side][0] <= display <= r[side][1] for r in rows)
+                display = index + 19
+                if index in (0, 82):
+                    needed = (index == 0 and side == "negative") or (
+                        index == 82 and side == "positive"
+                    )
+                else:
+                    needed = any(r[side] and r[side][0] <= display <= r[side][1] for r in rows)
                 if needed:
                     if type(value) is not int or not 0 <= value <= totals[index]:
                         raise ValueError(f"Invalid histogram error mass for {side} calls")

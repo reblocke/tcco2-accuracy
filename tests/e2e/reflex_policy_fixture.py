@@ -6,7 +6,26 @@ import re
 
 ASSET = "pooled-reflex-abg.json"
 HISTOGRAM = "reflex-abg-histograms.json"
-METRICS = ("referrals", "averted", "misses", "falsePositives")
+METRICS = (
+    "referrals",
+    "averted",
+    "misses",
+    "falsePositives",
+    "trueNegatives",
+    "truePositives",
+    "abgPositive",
+    "abgNegative",
+)
+# Additional invented outcomes use the same denominator as the four existing outcomes.
+CLASSIFICATIONS = {
+    "abg_all": ("0.0 0.0 0.0", "0.0 0.0 0.0", "37.1 40.0 42.8", "57.2 60.0 62.9"),
+    "cap_1": ("12.4 13.6 14.2", "5.3 6.0 6.8", "32.2 34.0 36.4", "43.6 46.3 49.2"),
+    "cap_5": ("24.3 25.5 26.8", "12.0 13.1 14.6", "24.2 26.5 27.4", "32.7 34.2 36.1"),
+    "cap_10": ("32.2 33.4 35.8", "16.9 18.8 20.1", "18.0 20.5 23.0", "24.3 25.8 28.1"),
+    "cap_15": ("37.2 39.4 41.0", "19.0 21.2 23.8", "16.1 17.9 19.4", "18.2 19.3 21.6"),
+    "fixed_40_50": ("43.3 45.7 48.0", "26.5 28.0 30.5", "9.7 10.8 11.7", "10.3 11.9 13.0"),
+    "fixed_35_55": ("36.9 39.2 40.7", "20.5 22.3 24.4", "15.6 17.2 18.3", "18.1 19.2 21.4"),
+}
 # Negative and positive cutoffs are inclusive. No empirical outputs enter this fixture.
 STRATEGIES = (
     (
@@ -36,14 +55,20 @@ STRATEGIES = (
 
 def synthetic_policy():
     return {
-        "version": "pooled_reflex_abg_v1",
+        "version": "pooled_reflex_abg_v2",
         "setting": "all",
         "policies": [
             {
                 "id": name,
                 "negative": [20, last] if last is not None else None,
                 "positive": [first, 100] if first is not None else None,
-                "outcomes": dict(zip(METRICS, (metric.split() for metric in metrics), strict=True)),
+                "outcomes": dict(
+                    zip(
+                        METRICS,
+                        (metric.split() for metric in (*metrics, *CLASSIFICATIONS[name])),
+                        strict=True,
+                    )
+                ),
             }
             for name, last, first, metrics in STRATEGIES
         ],
@@ -57,17 +82,25 @@ def synthetic_histograms(pooled, pooled_sha256):
         if offset:
             for row in rows:
                 if row["id"].startswith("cap_"):
-                    row["negative"][1] -= offset
-                    row["positive"][0] += offset
+                    if row["negative"]:
+                        row["negative"][1] -= offset
+                    if row["positive"]:
+                        row["positive"][0] += offset
             rows[2]["outcomes"]["misses"] = [f"0.{offset}2", f"0.{offset}4", f"0.{offset}6"]
         totals = [70 + (index + offset * 7) % 9 * 5 + 3 * offset for index in range(83)]
         quotient, remainder = divmod(10000 - sum(totals), len(totals))
         totals = [total + quotient + (index < remainder) for index, total in enumerate(totals)]
+        # An open-ended tail is larger than any ordinary bin; it must not set the plot scale.
+        totals[0] += 420
+        for index in range(1, 43):
+            totals[index] -= 10
         group = {"total": totals}
         for key, side, divisor in (("missed", "negative", 4), ("falsePositive", "positive", 5)):
             group[key] = [
                 totals[i] // divisor
-                if any(row[side] and row[side][0] <= reading <= row[side][1] for row in rows)
+                if (reading == 19 and side == "negative")
+                or (reading == 101 and side == "positive")
+                or any(row[side] and row[side][0] <= reading <= row[side][1] for row in rows)
                 else None
                 for i, reading in enumerate(range(19, 102))
             ]
@@ -75,7 +108,7 @@ def synthetic_histograms(pooled, pooled_sha256):
             group["policies"] = rows
         groups[setting] = group
     return {
-        "version": "reflex_abg_histograms_v1",
+        "version": "reflex_abg_histograms_v2",
         "pooled_policy_sha256": pooled_sha256,
         "groups": groups,
     }

@@ -307,14 +307,17 @@ def _manuscript_export_rules(relative_path, content, contract):
         for obj in _json_objects(document):
             if relative_path not in (HISTOGRAM_SOURCE, HISTOGRAM_RECEIPT) and (
                 (
-                    obj.get("version") == "reflex_abg_histograms_v1"
+                    obj.get("version") in ("reflex_abg_histograms_v1", "reflex_abg_histograms_v2")
                     and ("groups" in obj or "repository_path" in obj)
                 )
                 or {"total", "missed", "falsePositive"} <= obj.keys()
             ):
                 yield "unapproved_reflex_abg_histograms"
             if relative_path not in (POLICY_SOURCE, HISTOGRAM_SOURCE) and (
-                (obj.get("version") == "pooled_reflex_abg_v1" and "policies" in obj)
+                (
+                    obj.get("version") in ("pooled_reflex_abg_v1", "pooled_reflex_abg_v2")
+                    and "policies" in obj
+                )
                 or {"id", "negative", "positive", "outcomes"} <= obj.keys()
             ):
                 yield "unapproved_pooled_reflex_abg"
@@ -360,7 +363,7 @@ def public_export_rule(relative_path: str, content: bytes, contract: dict[str, A
                 release.get("source") != source
                 or release.get("staged") != staged
                 or release.get("receipt") != receipt
-                or release.get("version") != f"{key}_v1"
+                or release.get("version") != f"{key}_v2"
                 or staged not in contract["pages_data_allowlist"]
                 or hashlib.sha256(content).hexdigest() != release.get(digest_key)
             ):
@@ -383,8 +386,16 @@ def _blob_rule_ids(relative_path: str, content: bytes, contract: dict[str, Any])
         package = contract["manuscript_wip"]
         if content_hash not in package["reviewed"].get(relative_path, []):
             rules.append("unreviewed_manuscript_asset")
-    if export_rule := public_export_rule(relative_path, content, contract):
-        rules.append(export_rule)
+    superseded = contract["history"].get("superseded_policy_sha256", {})
+    historical_policy = relative_path in (
+        POLICY_SOURCE,
+        POLICY_RECEIPT,
+        HISTOGRAM_SOURCE,
+        HISTOGRAM_RECEIPT,
+    ) and content_hash in superseded.get(relative_path, [])
+    if not historical_policy:
+        if export_rule := public_export_rule(relative_path, content, contract):
+            rules.append(export_rule)
     allowlisted = _is_hash_allowlisted(relative_path, content_hash, contract)
     history = contract["history"]
     if not allowlisted:

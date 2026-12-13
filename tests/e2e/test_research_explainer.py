@@ -1,5 +1,6 @@
 """Check the manuscript companion's numbers and the geometry actually drawn by the browser."""
 
+import csv
 import hashlib
 import json
 import re
@@ -173,6 +174,16 @@ def assert_summary(page, row):
 
 
 def assert_overview(page, rows, reading, group, prior_peak):
+    report = rows[reading - 20]["report"]
+    lower, median, upper = map(display_range, report["quantiles"])
+    p45, p52 = [display_range(p, percent=True) for p in report["probabilities"]]
+    summary = page.locator("strong#overview-selection")
+    expect(summary).to_have_text(
+        f"At TcCO₂ {reading} mmHg, median PaCO₂ is {median} mmHg "
+        f"(95% prediction interval {lower} to {upper} mmHg). "
+        f"The probabilities of reaching 45 and 52 mmHg are {p45} and {p52}, respectively."
+    )
+    expect(summary).to_have_css("font-weight", "700")
     pressure = observed_points(page.locator(OVERVIEW + " svg[data-panel=pressure]"))
     risk = observed_points(page.locator(OVERVIEW + " svg[data-panel=probability]"))
     for panel in [pressure, risk]:
@@ -216,8 +227,29 @@ def assert_companion_layout(page, width):
         assert page.locator(selector).bounding_box()["width"] == pytest.approx(content_width, abs=1)
     table = page.get_by_role("table", name="Agreement studies by reference population")
     expect(table).to_be_visible()
+    expect(table.get_by_role("columnheader")).to_have_text(
+        ["Reference population", "Agreement evidence used for prediction"]
+    )
+    expect(table.locator("thead")).to_have_css("clip-path", "none")
+    with (ROOT / "models/future_setting/source_ledger.csv").open() as source:
+        studies = list(csv.DictReader(source))
+    assignments = [
+        ("All settings", "Overall agreement model", "main"),
+        ("Critical Care Billing", "Intensive care studies", "icu"),
+        ("ED/noncritical inpatient", "Acute respiratory failure studies", "arf"),
+        ("Ambulatory", "Lung function studies", "lft"),
+    ]
+    for population, label, fit in assignments:
+        publications = {r["publication_id"] for r in studies if fit in r["strata"].split("|")}
+        row = table.get_by_role("row").filter(
+            has=page.get_by_role("rowheader", name=population, exact=True)
+        )
+        expect(row.get_by_role("cell")).to_have_text(f"{label}, {len(publications)} publications")
+    expect(page.get_by_role("link", name="View the study list")).to_have_attribute(
+        "href", re.compile(r"/works-in-progress/study-appraisal\.csv$")
+    )
     table_box = table.bounding_box()
-    prose = page.locator(".methods-layout > div").bounding_box()
+    prose = page.locator(".methods-layout > div").first.bounding_box()
     if width > 760:
         assert table_box["x"] > prose["x"] + prose["width"]
         heading = page.locator(".overview-heading").bounding_box()
@@ -269,9 +301,8 @@ def test_companion_linked_readings(new_context, companion_url, lookup, plots, wi
     ) != density_svg.locator(".prior-line").evaluate(
         "node => getComputedStyle(node).strokeDasharray"
     )
-    expect(
-        page.get_by_role("table", name="Agreement studies by reference population")
-    ).to_be_visible()
+    expect(page.locator(".story-intro")).to_contain_text("prior is the distribution of PaCO₂")
+    expect(page.locator(".story-intro")).to_contain_text("qualifying TriNetX encounters in 2022")
     expect(page.locator("strong#explainer-interpretation")).to_have_text(
         "With an observed TcCO₂ value of 47 mmHg, the predicted median PaCO₂ is 44 mmHg, "
         "with a 95% prediction interval of 35 to 53 mmHg."
@@ -486,7 +517,7 @@ def test_companion_loads_while_manuscript_figure_is_pending(page, companion_url)
 
     page.route("**/paired-prediction.png", serve_figure)
     page.goto(companion_url, wait_until="load", timeout=10_000)
-    expect(page.locator("#policy-outcomes circle")).to_have_count(4)
+    expect(page.locator("#policy-outcomes [data-metric] strong")).to_have_count(8)
     allow_image = True
     for route in pending:
         route.fulfill(path=figure, content_type="image/png")

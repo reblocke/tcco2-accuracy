@@ -30,7 +30,7 @@ analysis, including the correction to its mixed-log and analytic variance equati
 
 ## Manuscript analysis
 
-The primary analysis predicts simultaneous PaCO₂ given an observed TcCO₂ in ABG-tested patients selected for possible hypercapnia. The secondary analysis compares seven reflex ABG policies on whole-number TcCO₂ displays. It estimates ABGs potentially averted, missed cases and false-positive calls per 100 eligible testing occasions. Actual ABG use and arterial punctures were unmeasured. [Analysis specification](ANALYSIS_SPEC.md) · [Figures and tables](manuscript/README.md)
+The primary analysis predicts simultaneous PaCO₂ given an observed TcCO₂ in ABG-tested patients selected for possible hypercapnia. The secondary analysis compares seven reflex ABG policies on whole-number TcCO₂ displays. It estimates four TcCO₂-only classifications and two possible ABG results per 100 eligible testing occasions. The four direct-call outcomes give the number of ABGs potentially averted. Actual ABG use and arterial punctures were unmeasured. [Analysis specification](ANALYSIS_SPEC.md) · [Figures and tables](manuscript/README.md)
 
 ## Choose a Route
 
@@ -81,7 +81,7 @@ At <http://127.0.0.1:8000/>, change the observed TcCO₂ or reference population
 to see the predicted PaCO₂. The homepage also shows which TcCO₂ readings
 prompt a confirmatory ABG under each of seven strategies. For each of the four
 reference populations, the histogram shows modeled display frequencies and
-classification errors per 100 eligible testing occasions. Choose **Quick calculator** to start
+classification errors per 100 eligible testing occasions. The sentences below give the six outcomes and how many ABGs the strategy could avert. Choose **Quick calculator** to start
 with a blank reading.
 
 ```bash

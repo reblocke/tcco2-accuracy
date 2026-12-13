@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import re
 import shutil
 from pathlib import Path
@@ -19,10 +20,14 @@ STRIP = "#policy-strip"
 HIST = "#policy-histogram"
 OUTCOMES = "#policy-outcomes"
 METRIC_LABELS = {
-    "referrals": "ABG referrals",
-    "averted": "ABGs potentially averted",
-    "misses": "Missed arterial positives",
-    "falsePositives": "False-positive calls",
+    "referrals": "call for an ABG in",
+    "averted": "would avoid",
+    "trueNegatives": "correctly rule out hypercapnia in",
+    "misses": "miss it in",
+    "truePositives": "correctly identify hypercapnia in",
+    "falsePositives": "give a false-positive result in",
+    "abgPositive": "show hypercapnia in",
+    "abgNegative": "rule it out in",
 }
 
 
@@ -94,33 +99,31 @@ def test_public_policy_release_on_pages_subpath(browser, policy_url, width):
         page.fill("#explainer-reading", "65")
         loaded = list(requests)
         context.set_offline(True)
-        for row in rows:
-            choice = policy_choice(page, row["id"])
-            choice.check()
-            expect(choice).to_be_checked()
-            for metric, label in METRIC_LABELS.items():
-                result = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
-                lower, median, upper = row["outcomes"][metric]
-                expect(result).to_contain_text(label)
-                numbers = re.findall(
-                    r"(?<![\d.])\d+(?:\.\d+)?(?![\d.])",
-                    result.locator(".policy-value").inner_text(),
-                )
-                assert numbers == [v for v in (median, lower, upper) if v is not None]
-            if groups:
-                assert_histogram(page, groups["all"], row, 65)
-            else:
-                assert_strip(page, row)
-            assert_marks(page, row)
-        expect(page.locator("#explainer-reading")).to_have_value("65")
-        page.select_option("#explainer-setting", "pft")
         if groups:
-            expect(page.locator("#policy-setting")).to_have_text("Ambulatory")
-            assert_histogram(page, groups["pft"], groups["pft"]["policies"][-1], 65)
+            page.get_by_text("Values by TcCO₂ display", exact=True).click()
+            table = page.get_by_role("table", name=re.compile("Posterior means per 100"))
+            for setting, group in groups.items():
+                page.select_option("#explainer-setting", setting)
+                expect(page.locator("#policy-setting")).to_have_text(
+                    page.locator("#explainer-setting option:checked").inner_text()
+                )
+                for row in rows if setting == "all" else group["policies"]:
+                    choice = policy_choice(page, row["id"])
+                    choice.check()
+                    expect(choice).to_be_checked()
+                    assert_histogram(page, group, row, 65)
+                    assert_bin_table(table, group, row)
+                    assert_outcomes(page, row)
         else:
+            for row in rows:
+                policy_choice(page, row["id"]).check()
+                assert_strip(page, row)
+                assert_outcomes(page, row)
+            page.select_option("#explainer-setting", "pft")
             expect(page.locator("#policy-view")).to_be_hidden()
             expect(page.locator("#policy-status")).to_contain_text("Ambulatory")
             expect(page.locator("#policy-status")).to_contain_text("All settings")
+        expect(page.locator("#explainer-reading")).to_have_value("65")
         page.click("#explainer-reset")
         expect(policy_choice(page, rows[-1]["id"])).to_be_checked()
         assert requests == loaded
@@ -141,6 +144,28 @@ def region_runs(row):
     return runs
 
 
+def assert_policy_legend(page, row):
+    runs = region_runs(row)
+    referral = next(((lo, hi) for call, lo, hi in runs if call == "refer"), None)
+    if row["id"] == "abg_all":
+        limits = ["None", "All readings", "None"]
+    elif referral:
+        lo, hi = referral
+        band = str(lo) if lo == hi else f"{lo}–{hi}"
+        limits = [f"<{lo} mmHg", f"{band} mmHg", f">{hi} mmHg"]
+    else:
+        last_negative = next((hi for call, _, hi in runs if call == "negative"), 19)
+        limits = [f"≤{last_negative} mmHg", "None", f"≥{last_negative + 1} mmHg"]
+    expect(page.locator("#policy-regions .policy-key")).to_have_text(
+        [
+            f"{action} · {bound}"
+            for action, bound in zip(
+                ("Negative call", "Obtain ABG", "Positive call"), limits, strict=True
+            )
+        ]
+    )
+
+
 # Include transforms on the marks themselves when inverting screen coordinates.
 STRIP_GEOMETRY = """svg => {
   const view = svg.viewBox.baseVal, toView = svg.getScreenCTM().inverse();
@@ -152,25 +177,6 @@ STRIP_GEOMETRY = """svg => {
       const left = rect.x.baseVal.value;
       return [rect.dataset.call, x(rect,left), x(rect,left+rect.width.baseVal.value)];
     })
-  };
-}"""
-
-# Read the shared visible axis independently of the SVG. Detecting a correct cx
-# within a misaligned or reversed track requires these physical tick positions.
-OUTCOME_GEOMETRY = """svg => {
-  const labels = [...document.querySelectorAll('.policy-outcome-scale span')];
-  const ticks = labels.map(n => {
-    const r = n.getBoundingClientRect();
-    return [Number(n.textContent),r.left+r.width/2];
-  });
-  const x = (node, px, py) => new DOMPoint(px,py).matrixTransform(node.getScreenCTM()).x;
-  const circle = svg.querySelector('circle'), line = svg.querySelector('line.policy-ci');
-  const circleBox = circle.getBoundingClientRect();
-  return {
-    ticks, size:[circleBox.width,circleBox.height],
-    median:x(circle,circle.cx.baseVal.value,circle.cy.baseVal.value),
-    limits:line ? [x(line,line.x1.baseVal.value,line.y1.baseVal.value),
-                   x(line,line.x2.baseVal.value,line.y2.baseVal.value)] : null
   };
 }"""
 
@@ -192,41 +198,99 @@ def assert_strip(page, row):
     runs = region_runs(row)
     regions = sorted(geometry["regions"], key=lambda region: region[1])
     assert len(regions) == len(runs)
-    descriptions = {"negative": "Negative call", "refer": "Obtain ABG", "positive": "Positive call"}
-    expect(page.locator("#policy-view")).to_contain_text(
-        re.compile(r"below 20 or above 100 mmHg.*?refer.*?ABG", re.I)
-    )
+    assert_policy_legend(page, row)
+    tail_note = page.locator("#policy-strip-figure .policy-overflow")
+    if row["id"] == "abg_all":
+        expect(tail_note).to_contain_text(re.compile(r"all displays.*?ABG", re.I))
+    else:
+        expect(tail_note).to_contain_text(
+            re.compile(r"below 20.*?negative.*?above 100.*?positive", re.I)
+        )
     for (call, x1, x2), (expected, first, last) in zip(regions, runs, strict=True):
         assert call == expected
         assert [x1, x2] == pytest.approx([(first - 20) * 10, (last - 19) * 10], abs=1e-5)
-        limits = (
-            rf"\b{first}\b" if first == last else rf"\b{first}\s*(?:–|—|-|to|through)\s*{last}\b"
+
+
+def assert_outcomes(page, row):
+    outcomes = page.locator(OUTCOMES)
+    expect(outcomes.locator("[data-metric]")).to_have_count(8)
+    expect(outcomes).to_have_attribute("aria-live", "polite")
+    expect(page.locator("#policy-interval-note")).to_have_text(
+        "Parentheses give 95% credible intervals."
+    )
+    referral = next(((lo, hi) for call, lo, hi in region_runs(row) if call == "refer"), None)
+    if row["id"] == "abg_all":
+        opening = "This policy obtains a confirmatory ABG for every usable TcCO₂ reading."
+    elif referral:
+        low, high = referral
+        bounds = str(low) if low == high else f"{low}–{high}"
+        opening = (
+            f"This policy obtains a confirmatory ABG when TcCO₂ is {bounds} mmHg. "
+            "It classifies lower readings as negative and higher readings as positive."
         )
-        key = page.locator("#policy-regions > *").filter(has_text=descriptions[call])
-        expect(key).to_contain_text(re.compile(limits, re.I))
-    for call in descriptions.keys() - {run[0] for run in runs}:
-        key = page.locator("#policy-regions > *").filter(has_text=descriptions[call])
-        expect(key).to_contain_text(re.compile(r"none|no displays", re.I))
-
-
-def assert_marks(page, row):
-    for metric, (lo, median, hi) in row["outcomes"].items():
-        result = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
-        expect(result.locator("svg circle")).to_be_visible()
-        geometry = result.locator("svg").evaluate(OUTCOME_GEOMETRY)
-        assert [tick for tick, _ in geometry["ticks"]] == [0, 50, 100]
-        left, middle, right = [x for _, x in geometry["ticks"]]
-        assert right > left and (left + right) / 2 == pytest.approx(middle, abs=0.1)
-        assert geometry["size"] == pytest.approx([8, 8], abs=0.2)
-
-        def position(per_100):
-            return left + (right - left) * float(per_100) / 100
-
-        assert geometry["median"] == pytest.approx(position(median), abs=0.12)
-        if lo is None or hi is None:
-            assert geometry["limits"] is None
+    else:
+        largest_negative = row["negative"][1] if row["negative"] else 19
+        opening = (
+            "This policy classifies every usable TcCO₂ reading without a confirmatory ABG. "
+            f"It classifies readings of {largest_negative} mmHg or lower as negative and "
+            f"readings of {largest_negative + 1} mmHg or higher as positive."
+        )
+    expect(outcomes.locator("p").first).to_have_text(re.compile("^" + re.escape(opening)))
+    expect(outcomes).to_contain_text("100 patient-weighted testing occasions")
+    for metric, (low, median, high) in row["outcomes"].items():
+        statement = page.locator(OUTCOMES + f' [data-metric="{metric}"]')
+        expect(statement).to_contain_text(METRIC_LABELS[metric])
+        value = statement.locator("strong")
+        expect(value).to_be_visible()
+        if low is not None and high is not None:
+            expect(value).to_have_text(f"{median} ({low}–{high})")
         else:
-            assert geometry["limits"] == pytest.approx([position(lo), position(hi)], abs=0.12)
+            numbers = re.findall(r"\d+(?:\.\d+)?", value.inner_text())
+            assert numbers == [v for v in (median, low, high) if v is not None]
+            expect(value).to_contain_text("unavailable")
+
+
+def assert_tail_totals(page, group, row):
+    histogram = page.locator(HIST)
+    tails = histogram.locator("g#policy-tail-totals")
+    for side, index, display, selective_decision in [
+        ("below", 0, "Below 20 mmHg", "Negative call"),
+        ("above", -1, "Above 100 mmHg", "Positive call"),
+    ]:
+        item = tails.locator(f'[data-tail="{side}"]')
+        decision = "Obtain ABG" if row["id"] == "abg_all" else selective_decision
+        frequency = f"{group['total'][index] / 100:.2f} per 100"
+        expect(item.locator("text")).to_have_text([display, frequency, decision])
+        spoken = f"{display}, {frequency}, {decision}."
+        expect(item).to_have_accessible_name(spoken)
+        expect(histogram).to_have_accessible_description(re.compile(re.escape(spoken)))
+
+
+def assert_tail_positions(page):
+    svg = page.locator(HIST)
+    box = svg.bounding_box()
+    top = min(line.bounding_box()["y"] for line in svg.locator(".policy-histogram-grid").all())
+    labels = []
+    for side in ("below", "above"):
+        lines = svg.locator(f'#policy-tail-totals [data-tail="{side}"] text')
+        expect(lines).to_have_count(3)
+        bounds = lines.evaluate_all("""items => items.map(node => {
+            const box = node.getBoundingClientRect();
+            return {x: box.x, y: box.y, right: box.right, bottom: box.bottom,
+                    font: parseFloat(getComputedStyle(node).fontSize)};
+        })""")
+        assert all(
+            line["font"] >= 12
+            and box["x"] <= line["x"]
+            and line["right"] <= box["x"] + box["width"] + 0.5
+            for line in bounds
+        )
+        assert box["y"] <= bounds[0]["y"] and bounds[-1]["bottom"] + 3 <= top
+        assert all(a["bottom"] <= b["y"] + 0.5 for a, b in zip(bounds, bounds[1:]))
+        labels.append((min(line["x"] for line in bounds), max(line["right"] for line in bounds)))
+    left, right = labels
+    assert left[0] - box["x"] < 12 and box["x"] + box["width"] - right[1] < 12
+    assert left[1] + 8 < right[0]
 
 
 def test_pooled_policy_works_while_the_histogram_is_pending(page, policy_url):
@@ -238,7 +302,7 @@ def test_pooled_policy_works_while_the_histogram_is_pending(page, policy_url):
 
     expect(page.locator(STRIP)).to_be_visible()
     policy_choice(page, "fixed_40_50").check()
-    assert_marks(page, synthetic_policy()["policies"][-2])
+    assert_outcomes(page, synthetic_policy()["policies"][-2])
     page.select_option("#explainer-setting", "icu")
     expect(page.locator("#policy-view")).to_be_hidden()
     expect(page.locator("#policy-status")).to_contain_text(
@@ -252,7 +316,7 @@ def test_pooled_policy_works_while_the_histogram_is_pending(page, policy_url):
     expect(policy_choice(page, "fixed_40_50")).to_be_checked()
     group = doc["groups"]["icu"]
     assert_histogram(page, group, group["policies"][-2], 65)
-    assert_marks(page, group["policies"][-2])
+    assert_outcomes(page, group["policies"][-2])
 
 
 def assert_bin_table(table, group, row):
@@ -267,9 +331,13 @@ def assert_bin_table(table, group, row):
     for i, total in enumerate(group["total"]):
         display = i + 19
         label = "Below 20" if display == 19 else "Above 100" if display == 101 else str(display)
-        if row["negative"] and row["negative"][0] <= display <= row["negative"][1]:
+        if (i == 0 and row["id"] != "abg_all") or (
+            row["negative"] and row["negative"][0] <= display <= row["negative"][1]
+        ):
             decision, errors = "Negative call", group["missed"][i]
-        elif row["positive"] and row["positive"][0] <= display <= row["positive"][1]:
+        elif (i == 82 and row["id"] != "abg_all") or (
+            row["positive"] and row["positive"][0] <= display <= row["positive"][1]
+        ):
             decision, errors = "Positive call", group["falsePositive"][i]
         else:
             decision, errors = "Obtain ABG", 0
@@ -295,25 +363,16 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
         expect(page.locator(HIST)).to_be_visible()
         expect(page.locator("#overview-risk-caption")).to_contain_text("exact TcCO₂ reading")
         expect(page.locator("#policy-histogram-caption")).to_contain_text(
-            "round to the same display"
+            "corner labels pool readings below 20 and above 100 mmHg"
         )
         expect(page.locator(STRIP)).to_be_hidden()
         bars = page.locator(HIST + " rect[data-bin]")
-        expect(bars).to_have_count(83)
-        expect(page.locator(HIST + " rect[data-overflow]")).to_have_count(2)
-        plot = page.locator(HIST).bounding_box()
-        overflow_labels = page.locator(HIST + " .policy-histogram-overflow-label")
-        expect(overflow_labels).to_have_text(["<20", ">100"])
-        for label in overflow_labels.all():
-            bounds = label.bounding_box()
-            assert plot["x"] <= bounds["x"]
-            assert bounds["x"] + bounds["width"] <= plot["x"] + plot["width"]
+        expect(bars).to_have_count(81)
+        expect(page.locator("#policy-tail-totals [data-tail]")).to_have_count(2)
         histogram_figure = page.locator("#policy-histogram-figure").bounding_box()
-        outcomes_figure = page.locator("#policy-outcomes-figure").bounding_box()
-        if mobile:
-            assert histogram_figure["y"] + histogram_figure["height"] <= outcomes_figure["y"]
-        else:
-            assert outcomes_figure["x"] + outcomes_figure["width"] <= histogram_figure["x"]
+        outcomes_figure = page.locator("#policy-histogram-figure + #policy-outcomes").bounding_box()
+        assert_tail_positions(page)
+        assert histogram_figure["y"] + histogram_figure["height"] <= outcomes_figure["y"] + 1
         assert_histogram(page, doc["groups"]["all"], synthetic_policy()["policies"][2], 47)
         pooled_heights = bars.evaluate_all("bars => bars.map(bar => bar.getAttribute('height'))")
         assert_histogram_alignment(page)
@@ -363,7 +422,7 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
             row = doc["groups"][key]["policies"][2]
             assert_histogram(page, doc["groups"][key], row, 65)
             assert_bin_table(table, doc["groups"][key], row)
-            assert_marks(page, row)
+            assert_outcomes(page, row)
             expect(policy_range_label(page, row["id"])).to_have_text(
                 f"ABG at {row['negative'][1] + 1}–{row['positive'][0] - 1} mmHg"
             )
@@ -385,6 +444,7 @@ def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
 
 
 def assert_histogram(page, group, policy, reading):
+    assert_policy_legend(page, policy)
     histogram = page.locator(HIST)
     geometry = histogram.evaluate("""svg => {
         const ticks = [...svg.querySelectorAll('.policy-histogram-grid')].map(line => {
@@ -397,9 +457,15 @@ def assert_histogram(page, group, policy, reading):
             const {top, bottom} = rect.getBoundingClientRect();
             return [Number(rect.dataset[bin]), rect.dataset[kind], top, bottom];
         });
-        return {ticks, bars: marks('rect[data-bin]', 'bin', 'call'),
+        const marker = svg.querySelector('[data-selected-reading]');
+        const bin = svg.querySelector('rect[data-bin="' + marker.dataset.selectedReading + '"]');
+        const bounds = bin.getBoundingClientRect(), center = bounds.left + bounds.width / 2;
+        const markerX = new DOMPoint(marker.x1.baseVal.value, marker.y1.baseVal.value)
+            .matrixTransform(marker.getScreenCTM()).x;
+        return {ticks, markerOffset: markerX - center, bars: marks('rect[data-bin]', 'bin', 'call'),
                 errors: marks('rect[data-error]', 'display', 'error')};
     }""")
+    assert abs(geometry["markerOffset"]) < 0.6
     ticks = geometry["ticks"]
     assert len(ticks) >= 2 and ticks[0][0] == 0
     assert all(top <= y <= bottom for _, y, top, bottom in ticks)
@@ -417,18 +483,17 @@ def assert_histogram(page, group, policy, reading):
             assert bottom == pytest.approx(baseline, abs=0.12)
             assert top == pytest.approx(baseline - hundredths / 100 * pixels_per_occasion, abs=0.12)
 
-    calls = (
-        ["refer"]
-        + [call for call, first, last in region_runs(policy) for _ in range(first, last + 1)]
-        + ["refer"]
+    calls = [call for call, first, last in region_runs(policy) for _ in range(first, last + 1)]
+    check_marks(
+        geometry["bars"], list(zip(range(20, 101), calls, group["total"][1:-1], strict=True))
     )
-    check_marks(geometry["bars"], list(zip(range(19, 102), calls, group["total"], strict=True)))
+    assert_tail_totals(page, group, policy)
     expected = []
-    for i, call in enumerate(calls):
+    for display, call in enumerate(calls, start=20):
         if call != "refer":
             name = "missed" if call == "negative" else "falsePositive"
-            if mass := group[name][i]:
-                expected.append((i + 19, name, mass))
+            if mass := group[name][display - 19]:
+                expected.append((display, name, mass))
     check_marks(geometry["errors"], expected)
     expect(histogram.locator("[data-selected-reading]")).to_have_attribute(
         "data-selected-reading", str(reading)
@@ -453,10 +518,41 @@ def assert_histogram_alignment(page):
     assert max(deviations) < 0.6
 
 
+def test_selective_full_grid_band_still_classifies_both_tails(page, policy_url):
+    pooled = synthetic_policy()
+    row = pooled["policies"][1]
+    row["negative"] = row["positive"] = None
+    ordinary, singleton, empty = pooled["policies"][2:5]
+    ordinary["negative"], ordinary["positive"] = [20, 39], [58, 100]
+    singleton["negative"], singleton["positive"] = [20, 49], [51, 100]
+    empty["negative"], empty["positive"] = [20, 49], [50, 100]
+    doc = mock_policy(page, document=pooled, histogram=True)
+    page.goto(policy_url, wait_until="domcontentloaded")
+    policy_choice(page, row["id"]).check()
+    expect(policy_range_label(page, row["id"])).to_have_text("ABG at 20–100 mmHg")
+    expect(page.locator(HIST + ' rect[data-call="refer"]')).to_have_count(81)
+    expect(page.locator(OUTCOMES)).to_contain_text("when TcCO₂ is 20–100 mmHg")
+    group = doc["groups"]["all"]
+    assert_tail_totals(page, group, row)
+    ordinary_peak = max(max(g["total"][1:-1]) for g in doc["groups"].values())
+    axis = page.locator(HIST + " .policy-histogram-grid + text")
+    assert float(axis.last.text_content()) == math.ceil(ordinary_peak / 100)
+    page.get_by_text("Values by TcCO₂ display", exact=True).click()
+    table = page.get_by_role("table", name=re.compile("Posterior means per 100"))
+    assert_bin_table(table, group, row)
+    policy_choice(page, "abg_all").check()
+    assert_tail_totals(page, group, pooled["policies"][0])
+    assert_bin_table(table, group, pooled["policies"][0])
+    assert_outcomes(page, pooled["policies"][0])
+    for strategy in (row, ordinary, singleton, empty, pooled["policies"][0]):
+        policy_choice(page, strategy["id"]).check()
+        assert_histogram(page, group, strategy, 47)
+
+
 def test_histogram_detects_an_incorrect_vertical_scale(page, policy_url):
     doc = mock_policy(page, histogram=True)
     page.goto(policy_url, wait_until="domcontentloaded")
-    expect(page.locator(HIST + " rect[data-bin]")).to_have_count(83)
+    expect(page.locator(HIST + " rect[data-bin]")).to_have_count(81)
     group, row = doc["groups"]["all"], synthetic_policy()["policies"][2]
     assert_histogram(page, group, row, 47)
     # Double the heights of every total and error portion, leaving the labeled axis in place.
@@ -479,7 +575,7 @@ def test_histogram_validation_keeps_verified_pooled_fallback(page, policy_url, f
         if failure == "denominator":
             document["groups"]["icu"]["total"][0] = 500
         elif failure == "error outside calls":
-            document["groups"]["all"]["missed"][0] = 0
+            document["groups"]["all"]["missed"][-1] = 0
         elif failure == "pooled revision":
             document["pooled_policy_sha256"] = "f" * 64
 
@@ -537,12 +633,16 @@ def test_policy_survives_bad_prediction_and_preserves_partial_intervals(page, po
     expect(page.locator("#explainer-status")).to_contain_text(re.compile("verif|unavailable", re.I))
     expect(policy_range_label(page, row["id"])).to_have_text("ABG at 20–99 mmHg")
     expect(policy_range_label(page, singleton["id"])).to_have_text("ABG at 50 mmHg")
-    expect(policy_range_label(page, empty["id"])).to_have_text("ABG outside 20–100 mmHg")
+    expect(policy_range_label(page, empty["id"])).to_have_text("No displays referred")
+    for strategy in (singleton, empty):
+        policy_choice(page, strategy["id"]).check()
+        assert_strip(page, strategy)
+        assert_outcomes(page, strategy)
     policy_choice(page, row["id"]).check()
     assert_strip(page, row)
-    assert_marks(page, row)
+    assert_outcomes(page, row)
     for metric in ("misses", "falsePositives"):
-        value = page.locator(OUTCOMES + f' [data-metric="{metric}"] .policy-value')
+        value = page.locator(OUTCOMES + f' [data-metric="{metric}"] strong')
         expect(value).to_contain_text(
             re.compile("unavailable|unreported|not (available|reported|released)", re.I)
         )
@@ -574,19 +674,8 @@ def test_wrong_graphics_fail_even_with_correct_numbers(page, policy_url):
     row = next(r for r in doc["policies"] if r["id"] == "fixed_40_50")
     policy_choice(page, row["id"]).check()
     assert_strip(page, row)
-    assert_marks(page, row)
-    for selector, check, transform in [
-        (STRIP + " rect[data-call=refer]", assert_strip, "translate(10)"),
-        (OUTCOMES + ' [data-metric="misses"] circle', assert_marks, "translate(5)"),
-        (OUTCOMES + ' [data-metric="referrals"] line.policy-ci', assert_marks, "scale(0.8 1)"),
-    ]:
-        mark = page.locator(selector)
-        original = mark.get_attribute("transform")
-        mark.evaluate("(n,t) => n.setAttribute('transform',t)", transform)
-        with pytest.raises(AssertionError):
-            check(page, row)
-        if original is None:
-            mark.evaluate("n => n.removeAttribute('transform')")
-        else:
-            mark.evaluate("(n,t) => n.setAttribute('transform',t)", original)
-        check(page, row)
+    assert_outcomes(page, row)
+    mark = page.locator(STRIP + " rect[data-call=refer]")
+    mark.evaluate("n => n.setAttribute('transform','translate(10)')")
+    with pytest.raises(AssertionError):
+        assert_strip(page, row)

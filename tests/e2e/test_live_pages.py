@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -67,7 +68,7 @@ def test_live_calculator_and_research_companion(page, width):
     if has_histogram:
         histograms = json.loads((APPROVED / HISTOGRAM).read_bytes())["groups"]
         expected = next(r for r in histograms["pft"]["policies"] if r["id"] == "cap_5")
-        expect(page.locator("#policy-histogram rect[data-bin]")).to_have_count(83)
+        expect(page.locator("#policy-histogram rect[data-bin]")).to_have_count(81)
         expect(page.locator("#policy-setting")).to_contain_text("Ambulatory")
         neg, pos = expected["negative"], expected["positive"]
         lo, hi = neg[1] + 1 if neg else 20, pos[0] - 1 if pos else 100
@@ -78,10 +79,34 @@ def test_live_calculator_and_research_companion(page, width):
         )
         page.locator('#policy-strategy input[value="fixed_40_50"]').check()
         fixed = next(r for r in histograms["pft"]["policies"] if r["id"] == "fixed_40_50")
-        expect(page.locator("#policy-regions")).to_contain_text("40–50")
-        for metric, (_, median, _) in fixed["outcomes"].items():
-            value = page.locator(f'#policy-outcomes [data-metric="{metric}"] .policy-value b')
-            expect(value).to_have_text(median)
+        expect(page.locator("#policy-regions .policy-key")).to_have_text(
+            ["Negative call · <40 mmHg", "Obtain ABG · 40–50 mmHg", "Positive call · >50 mmHg"]
+        )
+        expect(page.locator("#policy-outcomes p").first).to_have_text(
+            re.compile(r"^This policy obtains a confirmatory ABG when TcCO₂ is 40–50 mmHg\.")
+        )
+        for metric, (low, median, high) in fixed["outcomes"].items():
+            value = page.locator(f'#policy-outcomes [data-metric="{metric}"] strong')
+            expect(value).to_contain_text(median)
+            if low is not None and high is not None:
+                expect(value).to_have_text(f"{median} ({low}–{high})")
+        for side, index, decision in [
+            ("below", 0, "Negative call"),
+            ("above", -1, "Positive call"),
+        ]:
+            tail = page.locator(f'#policy-histogram #policy-tail-totals [data-tail="{side}"]')
+            expect(tail).to_contain_text(f"{histograms['pft']['total'][index] / 100:.2f} per 100")
+            expect(tail).to_contain_text(decision)
+        page.locator('#policy-strategy input[value="abg_all"]').check()
+        expect(page.locator("#policy-regions .policy-key")).to_have_text(
+            ["Negative call · None", "Obtain ABG · All readings", "Positive call · None"]
+        )
+        expect(page.locator("#policy-outcomes")).to_contain_text(
+            "This policy obtains a confirmatory ABG for every usable TcCO₂ reading."
+        )
+        expect(page.locator("#policy-histogram #policy-tail-totals [data-tail]")).to_have_text(
+            [re.compile(r".*Obtain ABG"), re.compile(r".*Obtain ABG")]
+        )
     else:
         expect(page.locator("#policy-status")).to_contain_text(
             "Policy results for Ambulatory are unavailable."
