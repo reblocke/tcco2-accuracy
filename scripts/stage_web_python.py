@@ -19,6 +19,8 @@ from tcco2_accuracy.pages_prediction import GROUPS
 from tcco2_accuracy.workflows.conditional_lookup import validate_lookup
 
 POLICY_NAME = "pooled-reflex-abg.json"
+HISTOGRAM_NAME = "reflex-abg-histograms.json"
+POLICY_IDS = ("abg_all", "cap_1", "cap_5", "cap_10", "cap_15", "fixed_40_50", "fixed_35_55")
 DEFAULT_DATA_ASSETS = {
     name: Path("models/pages") / name
     for name in (
@@ -79,6 +81,19 @@ def _check_policy_row(row: dict, strategy: str) -> None:
             or not 20 <= bounds[0] <= bounds[1] <= 100
         ):
             raise ValueError("Invalid pooled policy display endpoints")
+    neg, pos = row["negative"], row["positive"]
+    fixed = {
+        "abg_all": (None, None),
+        "fixed_40_50": ([20, 39], [51, 100]),
+        "fixed_35_55": ([20, 34], [56, 100]),
+    }
+    if (
+        (neg and neg[0] != 20)
+        or (pos and pos[1] != 100)
+        or (neg and pos and neg[1] >= pos[0])
+        or (strategy in fixed and (neg, pos) != fixed[strategy])
+    ):
+        raise ValueError("Invalid pooled policy call regions")
     for outcome in row["outcomes"].values():
         if not isinstance(outcome, list) or len(outcome) != 3:
             raise ValueError("Expected three pooled policy outcome summaries")
@@ -98,22 +113,29 @@ def _check_policy_row(row: dict, strategy: str) -> None:
             raise ValueError("Invalid pooled policy median or credible limits")
 
 
-def _verified_policy(repo: Path, release: dict, page: str) -> bytes:
-    """Validate the reviewed public export, its approval receipt and the displayed disclosure."""
+def _check_policy_rows(rows) -> None:
+    if not isinstance(rows, list) or len(rows) != len(POLICY_IDS):
+        raise ValueError("Unexpected policy strategies")
+    for row, strategy in zip(rows, POLICY_IDS, strict=True):
+        _check_policy_row(row, strategy)
+
+
+def _policy_bytes(repo: Path, release: dict, page: str, name: str, version: str) -> bytes:
+    """Bind each release to its own source, destination, receipt and visible disclosure."""
     if (
-        release["version"] != "pooled_reflex_abg_v1"
-        or release["source"] != f"models/pages/{POLICY_NAME}"
-        or release["staged"] != f"web/assets/data/{POLICY_NAME}"
-        or release["receipt"] != "models/pages/pooled-reflex-abg-release.json"
+        release["version"] != version
+        or release["source"] != f"models/pages/{name}"
+        or release["staged"] != f"web/assets/data/{name}"
+        or release["receipt"] != f"models/pages/{name.removesuffix('.json')}-release.json"
     ):
-        raise ValueError("Unexpected pooled policy version or destination")
+        raise ValueError(f"Unexpected policy release version or destination for {name}")
     content = (repo / release["source"]).read_bytes()
     digest = hashlib.sha256(content).hexdigest()
     if digest != release["sha256"]:
-        raise ValueError("Pooled policy bytes differ from release approval")
+        raise ValueError(f"Policy bytes differ from release approval for {name}")
     receipt_bytes = (repo / release["receipt"]).read_bytes()
     if hashlib.sha256(receipt_bytes).hexdigest() != release["receipt_sha256"]:
-        raise ValueError("Pooled policy receipt bytes differ from release approval")
+        raise ValueError(f"Policy receipt bytes differ from release approval for {name}")
     receipt = json.loads(receipt_bytes)
     expected = {
         "version": release["version"],
@@ -125,24 +147,61 @@ def _verified_policy(repo: Path, release: dict, page: str) -> bytes:
     if any(receipt.get(k) != v for k, v in expected.items()) or not re.fullmatch(
         r"[0-9a-f]{40}", receipt.get("source_revision", "")
     ):
-        raise ValueError("Pooled policy receipt disagrees with the release")
+        raise ValueError(f"Policy receipt disagrees with the release for {name}")
     panel = re.search(r'<div id="policy-view"[^>]*>(.*?)</section>', page, re.S)
     disclosure = (
         re.findall(r'<p id="policy-disclosure" class="note">([^<]*)</p>', panel[1]) if panel else []
     )
     if len(disclosure) != 1 or unescape(disclosure[0]) != receipt.get("disclosure"):
-        raise ValueError("Pooled policy disclosure differs from release approval")
+        raise ValueError(f"Policy disclosure differs from release approval for {name}")
+    return content
+
+
+def _verified_policy(repo: Path, release: dict, page: str) -> bytes:
+    content = _policy_bytes(repo, release, page, POLICY_NAME, "pooled_reflex_abg_v1")
     doc = json.loads(content)
     if set(doc) != {"version", "setting", "policies"} or (
         doc["version"] != release["version"] or doc["setting"] != "all"
     ):
         raise ValueError("Invalid pooled policy export schema")
-    ids = ["abg_all", "cap_1", "cap_5", "cap_10", "cap_15", "fixed_40_50", "fixed_35_55"]
-    rows = doc["policies"]
-    if not isinstance(rows, list) or len(rows) != len(ids):
-        raise ValueError("Unexpected pooled policy strategies")
-    for row, strategy in zip(rows, ids, strict=True):
-        _check_policy_row(row, strategy)
+    _check_policy_rows(doc["policies"])
+    return content
+
+
+def _verified_histograms(repo: Path, release: dict, page: str, pooled: bytes) -> bytes:
+    content = _policy_bytes(repo, release, page, HISTOGRAM_NAME, "reflex_abg_histograms_v1")
+    doc = json.loads(content)
+    if (
+        set(doc) != {"version", "pooled_policy_sha256", "groups"}
+        or doc["version"] != release["version"]
+        or doc["pooled_policy_sha256"] != hashlib.sha256(pooled).hexdigest()
+        or set(doc["groups"]) != set(GROUPS)
+    ):
+        raise ValueError("Histogram version, groups or pooled policy source mismatch")
+    for key, group in doc["groups"].items():
+        fields = {"total", "missed", "falsePositive"}
+        if set(group) != (fields if key == "all" else fields | {"policies"}):
+            raise ValueError("Unexpected histogram fields")
+        rows = json.loads(pooled)["policies"] if key == "all" else group["policies"]
+        _check_policy_rows(rows)
+        if any(not isinstance(group[f], list) or len(group[f]) != 83 for f in fields):
+            raise ValueError("Expected 83 histogram bins, including both overflow bins")
+        totals = group["total"]
+        # Rounding each of 83 bins to 0.01 per 100 can change the total by at most 0.415.
+        if (
+            any(type(n) is not int or not 0 <= n <= 10000 for n in totals)
+            or abs(sum(totals) - 10000) > 41
+        ):
+            raise ValueError("Invalid rounded histogram denominator")
+        for field, side in (("missed", "negative"), ("falsePositive", "positive")):
+            for index, value in enumerate(group[field]):
+                display = index + 19  # 19 and 101 stand for open-ended referral regions.
+                needed = any(r[side] and r[side][0] <= display <= r[side][1] for r in rows)
+                if needed:
+                    if type(value) is not int or not 0 <= value <= totals[index]:
+                        raise ValueError(f"Invalid histogram error mass for {side} calls")
+                elif value is not None:
+                    raise ValueError(f"Histogram releases error mass outside {side} call regions")
     return content
 
 
@@ -187,6 +246,14 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     if policy_release is not None:
         verified_exports[POLICY_NAME] = _verified_policy(repo_root, policy_release, page)
         assets[POLICY_NAME] = Path(policy_release["source"])
+    histogram_release = contract.get("reflex_abg_histograms")
+    if histogram_release is not None:
+        if POLICY_NAME not in verified_exports:
+            raise ValueError("Policy histogram requires the approved pooled policy release")
+        verified_exports[HISTOGRAM_NAME] = _verified_histograms(
+            repo_root, histogram_release, page, verified_exports[POLICY_NAME]
+        )
+        assets[HISTOGRAM_NAME] = Path(histogram_release["source"])
     if set(contract["pages_data_allowlist"]) != {f"web/assets/data/{name}" for name in assets}:
         raise ValueError(
             "Approved public assets, including pooled policy, disagree with Pages allowlist"
@@ -338,6 +405,8 @@ def stage_web_python(repo_root: Path, web_dir: Path | None = None) -> dict:
     research_hashes = dict(hashes)
     if policy_release is not None:
         research_hashes[POLICY_NAME] = policy_release["sha256"]
+    if histogram_release is not None:
+        research_hashes[HISTOGRAM_NAME] = histogram_release["sha256"]
     page, hash_blocks = re.subn(
         r'(<script type="application/json" id="lookup-hashes">).*?(</script>)',
         lambda m: m[1] + json.dumps(research_hashes) + m[2],

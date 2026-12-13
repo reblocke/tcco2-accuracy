@@ -11,7 +11,7 @@ import pytest
 from playwright.sync_api import expect
 
 from scripts.stage_web_python import stage_web_python
-from scripts.visual_qa import _serve_web
+from scripts.visual_qa import COLD_START_TIMEOUT_MS, _serve_web
 from tcco2_accuracy.core.conditional_reporting import display_range
 from tcco2_accuracy.pages_prediction import GROUPS, conditional
 
@@ -43,7 +43,7 @@ def test_comparison_without_javascript(browser, web_server):
     expect(page.get_by_role("link", name="Cohort and example predictions")).to_be_visible()
     expect(page.locator("#lookup-tools")).not_to_have_attribute("open", "")
     page.locator("#comparison > summary").click()
-    rows = page.locator("tbody tr")
+    rows = page.locator("#agreement-rows tr")
     expect(rows).to_have_count(4)
     for i, group in enumerate(["main", "icu", "arf", "lft"]):
         row = json.loads((ROOT / "models/pages/summary.json").read_text())[group]
@@ -67,7 +67,7 @@ def test_public_trinetx_full_grid_and_release_boundary(page, web_server, width):
     page.goto(web_server)
     expect(page.locator("#explainer-reading")).to_have_value("47")
     expect(page.locator("#explainer-overview")).to_be_visible()
-    expect(page.locator("#policy-strip")).to_be_visible()
+    expect(page.locator("#policy-outcomes")).to_be_visible()
     traffic = []
     page.on("request", lambda req: traffic.append((req.method, req.url)))
     page.get_by_role("link", name="Quick calculator", exact=True).click()
@@ -208,9 +208,9 @@ def test_all_settings_against_offline(page, web_server):
         page.select_option("#subgroup", r["target_stratum"])
         page.fill("#tcco2", r["tcco2"])
         page.click("#calculate")
-        expect(page.locator("#estimate")).to_have_text(
-            f"{float(r['median']):g} mmHg", timeout=90000
-        )
+        expect(page.locator("#status")).to_be_empty(timeout=COLD_START_TIMEOUT_MS)
+        expect(page.locator("#error")).to_be_empty()
+        expect(page.locator("#estimate")).to_have_text(f"{float(r['median']):g} mmHg")
         expect(page.locator("#bounds")).to_have_text(
             f"{float(r['lower']):g} to {float(r['upper']):g} mmHg"
         )
@@ -280,13 +280,14 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     page.context.on("request", lambda request: traffic.append((request.method, request.url)))
     page.goto(web_server + "research.html", wait_until="domcontentloaded")
     expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
-    expect(page.locator("#policy-strip")).to_be_visible()
+    expect(page.locator("#policy-outcomes")).to_be_visible()
+    contract = json.loads((ROOT / "docs/data_release_contract.json").read_bytes())
+    expected = {"conditional-lookup.json", "prediction-plots.json", "pooled-reflex-abg.json"}
+    if contract.get("reflex_abg_histograms"):
+        expect(page.locator("#policy-histogram")).to_be_visible()
+        expected.add("reflex-abg-histograms.json")
     public_files = {url.split("/")[-1] for _, url in traffic if "/assets/data/" in url}
-    assert public_files == {
-        "conditional-lookup.json",
-        "prediction-plots.json",
-        "pooled-reflex-abg.json",
-    }
+    assert public_files == expected
     initial_requests = len(traffic)
     page.locator("#advanced > summary").click()
     expect(page.locator("#bounds")).to_be_visible()
@@ -298,9 +299,17 @@ def test_local_spreadsheet_equality_and_no_prior_fetch(page, web_server, tmp_pat
     pd.DataFrame(dict(group=["all", "icu", "ed_inp", "pft"], paco2_bin=45, weight=1)).to_excel(
         sheet, index=False
     )
+    # The first request for either external entry script can fail on a cold connection.
+    entry_scripts = ("xlsx.full.min.js", "pyodide.js")
+    for script in entry_scripts:
+        page.context.route("**/" + script, lambda route: route.abort("connectionreset"), times=1)
     page.locator("#prior-file").set_input_files(sheet)
     page.click("#calculate")
-    expect(page.locator("#probability")).to_have_text("100%", timeout=90000)
+    expect(page.locator("#status")).to_be_empty(timeout=COLD_START_TIMEOUT_MS)
+    expect(page.locator("#error")).to_be_empty()
+    expect(page.locator("#probability")).to_have_text("100%")
+    for script in entry_scripts:
+        assert sum(url.endswith("/" + script) for _, url in traffic) >= 2
     expect(page.locator("#plot .tail-value")).to_have_text(["100%", "0%"])
     expect(page.locator("#plot .posterior-bar")).to_have_count(1)
     assert page.locator("#plot .likelihood-line").get_attribute("d").count("L") >= 20

@@ -102,6 +102,18 @@ function render(q, result) {
         },
   );
 }
+function loadSpreadsheetReader() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Spreadsheet reader unavailable. Upload CSV or retry."));
+    };
+    document.head.append(script);
+  });
+}
 async function readUploadAsCsv(file) {
   if (!file) {
     return null;
@@ -112,17 +124,12 @@ async function readUploadAsCsv(file) {
   }
   if (name.endsWith(".xlsx")) {
     if (!globalThis.XLSX) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src =
-          "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-        script.onload = resolve;
-        script.onerror = () =>
-          reject(
-            new Error("Spreadsheet reader unavailable. Upload CSV or retry."),
-          );
-        document.head.append(script);
-      });
+      try {
+        await loadSpreadsheetReader();
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        await loadSpreadsheetReader();
+      }
     }
     const data = await file.arrayBuffer();
     const workbook = globalThis.XLSX.read(data, { type: "array" });

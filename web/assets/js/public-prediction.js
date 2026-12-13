@@ -35,16 +35,27 @@ function preparePlots(chart, lookup, expectedLookupHash) {
     const group = chart.groups[setting];
     if (!group || group.posterior !== summary.posterior)
       throw Error("Plot and setting revisions differ.");
+    const offsets = group.relative.map((_, i) => group.offset_start + i / 4);
+    // Normalize the full released offset grid before any view clips the curve.
+    const area = group.relative.reduce((sum, v, i) => i
+      ? sum + (group.relative[i - 1] + v) * (offsets[i] - offsets[i - 1]) / 2
+      : sum, 0);
+    if (!Number.isFinite(area) || area <= 0)
+      throw Error("Invalid released likelihood scale.");
     groups[setting] = {
       rows: group.rows,
-      prior: group.prior_density.map((v) => v / densityScale),
-      curve: {
-        x: group.relative.map((_, i) => group.offset_start + i / 4),
-        density: group.relative,
+      reference: {
+        x: pressures,
+        density: group.prior_density.map((v) => v / densityScale),
       },
+      curve: { x: offsets, density: group.relative },
+      scaledLikelihood: group.relative.map((v) => v / area),
     };
   }
-  return { groups };
+  const referenceMax = Math.max(...Object.values(groups).map(
+    (group) => Math.max(...group.reference.density)
+  ));
+  return { groups, referenceMax };
 }
 
 // Notify the caller as each verified layer becomes available, independently of chart input.
@@ -85,7 +96,8 @@ function comparisonScales(groups, index) {
   const settings = Object.values(groups);
   const rows = settings.map((group) => group.rows[index]);
   const peak = Math.max(
-    ...settings.map((group) => Math.max(...group.prior)),
+    ...settings.map((group) => Math.max(...group.reference.density)),
+    ...settings.map((group) => Math.max(...group.scaledLikelihood)),
     ...rows.map((row) => Math.max(...row.density) / densityScale),
   );
   return {
@@ -125,9 +137,12 @@ export function predictionModel(release, setting, reading, options = {}) {
     curve: group.curve,
     display: {
       x: pressures,
-      prior_density: group.prior,
+      prior_density: group.reference.density,
       posterior_density: drawing.density.map((v) => v / densityScale),
     },
-    ...(options.compareSettings ? comparisonScales(release.plots.groups, index) : {}),
+    ...(options.compareSettings ? {
+      ...comparisonScales(release.plots.groups, index),
+      likelihoodDensity: group.scaledLikelihood,
+    } : {}),
   };
 }

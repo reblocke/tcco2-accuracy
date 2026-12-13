@@ -25,6 +25,8 @@ from tcco2_accuracy.workflows.private_preview_html import private_viewer_html  #
 
 OUTPUT_DIR = ROOT / ".pytest_tmp" / "visual-qa"
 SYNTHETIC_PRIOR_PATH = ROOT / "tests" / "fixtures" / "synthetic_paco2_prior.csv"
+# A fresh browser downloads Pyodide and its numerical packages on the first local-prior request.
+COLD_START_TIMEOUT_MS = 300_000
 
 
 def _synthetic_private_preview():
@@ -121,12 +123,23 @@ def _capture_research_companion(page, device):
 
 
 def _capture_released_reflex_policy(page, device):
-    """Capture the approved 5% policy through the ordinary, unmodified research page."""
+    """Capture the release at the default strategy and under a subgroup’s fixed rule."""
     section = page.locator("#reflex-abg")
     section.locator('#policy-strategy input[value="cap_5"]:checked').wait_for()
-    assert section.locator("#policy-outcomes circle").count() == 4
+    page.locator("#policy-outcomes circle").first.wait_for()
+    assert page.locator("#policy-outcomes circle").count() == 4
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     section.screenshot(path=OUTPUT_DIR / f"{device}-pooled-reflex-abg-5pct.png")
+    contract = json.loads((ROOT / "docs/data_release_contract.json").read_bytes())
+    if contract.get("reflex_abg_histograms"):
+        page.select_option("#explainer-setting", "pft")
+        page.locator('#policy-strategy input[value="fixed_40_50"]').check()
+        bars = page.locator("#policy-histogram rect[data-bin]")
+        bars.first.wait_for(state="attached")
+        assert bars.count() == 83
+        section.screenshot(path=OUTPUT_DIR / f"{device}-ambulatory-reflex-abg.png")
+        page.select_option("#explainer-setting", "all")
+        page.locator('#policy-strategy input[value="cap_5"]').check()
 
 
 def main() -> None:
@@ -137,7 +150,7 @@ def main() -> None:
     private_preview = _synthetic_private_preview()
     measurements = []
     with _serve_web() as url, sync_playwright() as playwright:
-        for device, width, height in [("desktop", 1280, 900), ("mobile", 375, 900)]:
+        for device, width, height in [("desktop", 1440, 900), ("mobile", 375, 900)]:
             browser = playwright.chromium.launch()
             try:
                 page = browser.new_page(
@@ -161,7 +174,7 @@ def main() -> None:
                 gray = page.add_style_tag(content=".workspace {filter: grayscale(1)}")
                 view.screenshot(path=str(previews / f"{device}-opening-grayscale.png"))
                 gray.evaluate("style => style.remove()")
-                page.goto(url)
+                page.goto(url, wait_until="domcontentloaded")
                 _capture_research_companion(page, device)
                 _capture_released_reflex_policy(page, device)
                 page.locator("#lookup-tools > summary").click()
@@ -192,7 +205,7 @@ def main() -> None:
                 page.click("#calculate")
                 page.wait_for_function(
                     "document.querySelector('#estimate').textContent === '48 mmHg' || document.querySelector('#error').textContent !== ''",
-                    timeout=90000,
+                    timeout=COLD_START_TIMEOUT_MS,
                 )
                 assert not page.locator("#error").inner_text(), page.locator("#error").inner_text()
                 latency = time.perf_counter() - start

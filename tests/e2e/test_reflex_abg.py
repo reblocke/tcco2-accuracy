@@ -9,13 +9,14 @@ from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import expect
-from reflex_policy_fixture import ASSET, mock_policy, synthetic_policy
+from reflex_policy_fixture import ASSET, HISTOGRAM, mock_policy, synthetic_policy
 
 from scripts.stage_web_python import stage_web_python
 from scripts.visual_qa import _serve_web
 
 ROOT = Path(__file__).resolve().parents[2]
 STRIP = "#policy-strip"
+HIST = "#policy-histogram"
 OUTCOMES = "#policy-outcomes"
 METRIC_LABELS = {
     "referrals": "ABG referrals",
@@ -48,6 +49,9 @@ def test_public_policy_release_on_pages_subpath(browser, policy_url, width):
     # Read the approved artifact independently. The browser reaches the static site without routes.
     published = (ROOT / "models/pages" / ASSET).read_bytes()
     rows = json.loads(published)["policies"]
+    contract = json.loads((ROOT / "docs/data_release_contract.json").read_text())
+    release = contract.get("reflex_abg_histograms")
+    groups = json.loads((ROOT / release["source"]).read_bytes())["groups"] if release else None
     # The public screenshots from visual QA are the review evidence for this release.
     # Keep response bodies out of replay archives; synthetic tests exercise the same UI with traces.
     with browser.new_context(viewport={"width": width, "height": 820}) as context:
@@ -56,12 +60,13 @@ def test_public_policy_release_on_pages_subpath(browser, policy_url, width):
         page.on("request", lambda request: requests.append((request.method, request.url)))
         policy_asset_url = policy_url.replace("index.html", "assets/data/" + ASSET)
         with page.expect_response(policy_asset_url) as result:
-            page.goto(policy_url)
+            page.goto(policy_url, wait_until="domcontentloaded")
         assert result.value.ok
         assert hashlib.sha256(result.value.body()).digest() == hashlib.sha256(published).digest()
         expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
         expect(policy_choice(page, "cap_5")).to_be_checked()
-        expect(page.locator(STRIP)).to_be_visible()
+        expect(page.locator(HIST if groups else STRIP)).to_be_visible()
+        expect(page.locator(STRIP if groups else HIST)).to_be_hidden()
         expect(page.locator(OUTCOMES)).to_be_visible()
         expect(page.locator("#policy-view")).to_be_visible()
         assert [request for request in requests if request[1].endswith(ASSET)] == [
@@ -82,9 +87,11 @@ def test_public_policy_release_on_pages_subpath(browser, policy_url, width):
             assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width
 
         prediction_assets = {url.split("/")[-1] for _, url in requests if "/assets/data/" in url}
-        assert prediction_assets == {"conditional-lookup.json", "prediction-plots.json", ASSET}
+        expected_assets = {"conditional-lookup.json", "prediction-plots.json", ASSET}
+        if groups:
+            expected_assets.add(HISTOGRAM)
+        assert prediction_assets == expected_assets
         page.fill("#explainer-reading", "65")
-        page.select_option("#explainer-setting", "pft")
         loaded = list(requests)
         context.set_offline(True)
         for row in rows:
@@ -100,10 +107,20 @@ def test_public_policy_release_on_pages_subpath(browser, policy_url, width):
                     result.locator(".policy-value").inner_text(),
                 )
                 assert numbers == [v for v in (median, lower, upper) if v is not None]
-            assert_strip(page, row)
+            if groups:
+                assert_histogram(page, groups["all"], row, 65)
+            else:
+                assert_strip(page, row)
             assert_marks(page, row)
         expect(page.locator("#explainer-reading")).to_have_value("65")
-        expect(page.locator("#explainer-setting")).to_have_value("pft")
+        page.select_option("#explainer-setting", "pft")
+        if groups:
+            expect(page.locator("#policy-setting")).to_have_text("Ambulatory")
+            assert_histogram(page, groups["pft"], groups["pft"]["policies"][-1], 65)
+        else:
+            expect(page.locator("#policy-view")).to_be_hidden()
+            expect(page.locator("#policy-status")).to_contain_text("Ambulatory")
+            expect(page.locator("#policy-status")).to_contain_text("All settings")
         page.click("#explainer-reset")
         expect(policy_choice(page, rows[-1]["id"])).to_be_checked()
         assert requests == loaded
@@ -212,47 +229,276 @@ def assert_marks(page, row):
             assert geometry["limits"] == pytest.approx([position(lo), position(hi)], abs=0.12)
 
 
-def test_mobile_controls_and_sections_are_independent(new_context, policy_url):
-    with new_context(viewport={"width": 375, "height": 820}, is_mobile=True, has_touch=True) as ctx:
+def test_pooled_policy_works_while_the_histogram_is_pending(page, policy_url):
+    doc = mock_policy(page, histogram=True)
+    held = []
+    page.route("**/assets/data/" + HISTOGRAM, lambda route: held.append(route))
+    with page.expect_request("**/assets/data/" + HISTOGRAM):
+        page.goto(policy_url, wait_until="domcontentloaded")
+
+    expect(page.locator(STRIP)).to_be_visible()
+    policy_choice(page, "fixed_40_50").check()
+    assert_marks(page, synthetic_policy()["policies"][-2])
+    page.select_option("#explainer-setting", "icu")
+    expect(page.locator("#policy-view")).to_be_hidden()
+    expect(page.locator("#policy-status")).to_contain_text(
+        "Loading policy results for Critical Care Billing"
+    )
+    page.fill("#explainer-reading", "65")
+
+    held[0].fulfill(content_type="application/json", body=json.dumps(doc, separators=(",", ":")))
+    expect(page.locator(HIST)).to_be_visible()
+    expect(page.locator("#policy-setting")).to_have_text("Critical Care Billing")
+    expect(policy_choice(page, "fixed_40_50")).to_be_checked()
+    group = doc["groups"]["icu"]
+    assert_histogram(page, group, group["policies"][-2], 65)
+    assert_marks(page, group["policies"][-2])
+
+
+def assert_bin_table(table, group, row):
+    expect(table.get_by_role("columnheader")).to_have_text(
+        ["TcCO₂ (mmHg)", "Total", "Policy decision", "Wrong calls"]
+    )
+    expect(table.get_by_role("rowheader")).to_have_count(83)
+    actual = table.get_by_role("row").evaluate_all(
+        "rows => rows.slice(1).map(row => Array.from(row.cells, cell => cell.textContent))"
+    )
+    expected = []
+    for i, total in enumerate(group["total"]):
+        display = i + 19
+        label = "Below 20" if display == 19 else "Above 100" if display == 101 else str(display)
+        if row["negative"] and row["negative"][0] <= display <= row["negative"][1]:
+            decision, errors = "Negative call", group["missed"][i]
+        elif row["positive"] and row["positive"][0] <= display <= row["positive"][1]:
+            decision, errors = "Positive call", group["falsePositive"][i]
+        else:
+            decision, errors = "Obtain ABG", 0
+        expected.append([label, f"{total / 100:.2f}", decision, f"{errors / 100:.2f}"])
+    assert actual == expected
+
+
+@pytest.mark.parametrize(("width", "mobile"), [(1280, False), (375, True)])
+def test_histogram_shares_reading_and_setting_but_keeps_policy_independent(
+    new_context, policy_url, width, mobile
+):
+    with new_context(
+        viewport={"width": width, "height": 820}, is_mobile=mobile, has_touch=mobile
+    ) as ctx:
         page = ctx.new_page()
-        mock_policy(page)
+        doc = mock_policy(page, histogram=True)
         requested = []
         page.on("request", lambda request: requested.append((request.method, request.url)))
-        page.goto(policy_url)
+        page.goto(policy_url, wait_until="domcontentloaded")
         expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
         baseline = policy_choice(page, "cap_5")
         expect(baseline).to_be_checked()
-        expect(page.locator("#policy-view")).to_be_visible()
+        expect(page.locator(HIST)).to_be_visible()
+        expect(page.locator("#overview-risk-caption")).to_contain_text("exact TcCO₂ reading")
+        expect(page.locator("#policy-histogram-caption")).to_contain_text(
+            "round to the same display"
+        )
+        expect(page.locator(STRIP)).to_be_hidden()
+        bars = page.locator(HIST + " rect[data-bin]")
+        expect(bars).to_have_count(83)
+        expect(page.locator(HIST + " rect[data-overflow]")).to_have_count(2)
+        plot = page.locator(HIST).bounding_box()
+        overflow_labels = page.locator(HIST + " .policy-histogram-overflow-label")
+        expect(overflow_labels).to_have_text(["<20", ">100"])
+        for label in overflow_labels.all():
+            bounds = label.bounding_box()
+            assert plot["x"] <= bounds["x"]
+            assert bounds["x"] + bounds["width"] <= plot["x"] + plot["width"]
+        histogram_figure = page.locator("#policy-histogram-figure").bounding_box()
+        outcomes_figure = page.locator("#policy-outcomes-figure").bounding_box()
+        if mobile:
+            assert histogram_figure["y"] + histogram_figure["height"] <= outcomes_figure["y"]
+        else:
+            assert outcomes_figure["x"] + outcomes_figure["width"] <= histogram_figure["x"]
+        assert_histogram(page, doc["groups"]["all"], synthetic_policy()["policies"][2], 47)
+        pooled_heights = bars.evaluate_all("bars => bars.map(bar => bar.getAttribute('height'))")
+        assert_histogram_alignment(page)
+
+        disclosure = page.get_by_text("Values by TcCO₂ display", exact=True)
+        expect(disclosure).to_be_visible()
+        if mobile:
+            disclosure.tap()
+        else:
+            disclosure.focus()
+            page.keyboard.press("Enter")
+        table = page.get_by_role("table", name=re.compile("Posterior means per 100"))
+        assert_bin_table(table, doc["groups"]["all"], synthetic_policy()["policies"][2])
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
         before = list(requested)
+        assert len([url for _, url in before if url.endswith(HISTOGRAM)]) == 1
         ctx.set_offline(True)
         baseline.focus()
         page.keyboard.press("ArrowRight")
         expect(policy_choice(page, "cap_10")).to_be_checked()
         final = policy_choice(page, "fixed_35_55")
-        final.tap()
+        if mobile:
+            final.tap()
+        else:
+            final.check()
         expect(final).to_be_checked()
-        expect(page.locator("#explainer-reading")).to_have_value("47")
-        expect(page.locator("#explainer-setting")).to_have_value("all")
-        strip = page.locator(STRIP).inner_html()
-        results = page.locator(OUTCOMES).inner_text()
-        assert_strip(page, synthetic_policy()["policies"][-1])
-        assert_marks(page, synthetic_policy()["policies"][-1])
-        page.fill("#explainer-reading", "65")
-        page.select_option("#explainer-setting", "pft")
-        page.locator("#explainer-tails").get_by_role("button", name="Highlight ≥52 mmHg").click()
-        expect(final).to_be_checked()
-        assert strip == page.locator(STRIP).inner_html()
-        assert results == page.locator(OUTCOMES).inner_text()
-        policy_choice(page, "cap_1").check()
-        expect(page.locator("#explainer-reading")).to_have_value("65")
-        expect(page.locator("#explainer-setting")).to_have_value("pft")
-        expect(page.locator("#explainer-tails button[aria-pressed=true]")).to_have_accessible_name(
-            "Highlight ≥52 mmHg"
+        assert_histogram(page, doc["groups"]["all"], synthetic_policy()["policies"][-1], 47)
+        policy_choice(page, "abg_all").check()
+        expect(page.locator(HIST + " rect[data-error]")).to_have_count(0)
+        assert_histogram(page, doc["groups"]["all"], synthetic_policy()["policies"][0], 47)
+        assert_bin_table(table, doc["groups"]["all"], synthetic_policy()["policies"][0])
+        assert (
+            bars.evaluate_all("bars => bars.map(bar => bar.getAttribute('height'))")
+            == pooled_heights
         )
+        baseline.check()
+
+        page.fill("#explainer-reading", "65")
+        for key, label in [
+            ("icu", "Critical Care Billing"),
+            ("ed_inp", "ED/noncritical inpatient"),
+            ("pft", "Ambulatory"),
+        ]:
+            page.select_option("#explainer-setting", key)
+            expect(page.locator("#policy-setting")).to_have_text(label)
+            row = doc["groups"][key]["policies"][2]
+            assert_histogram(page, doc["groups"][key], row, 65)
+            assert_bin_table(table, doc["groups"][key], row)
+            assert_marks(page, row)
+            expect(policy_range_label(page, row["id"])).to_have_text(
+                f"ABG at {row['negative'][1] + 1}–{row['positive'][0] - 1} mmHg"
+            )
+            expect(baseline).to_be_checked()
+            assert_histogram_alignment(page)
+        page.locator("#explainer-tails").get_by_role("button", name="Highlight ≥52 mmHg").click()
+        expect(page.locator("#reflex-abg")).to_contain_text("PaCO₂ ≥45 mmHg")
+        assert_histogram(page, doc["groups"]["pft"], doc["groups"]["pft"]["policies"][2], 65)
+        page.fill("#explainer-reading", "65.5")
+        expect(page.locator(HIST)).to_be_visible()
+        expect(page.locator(HIST + " [data-selected-reading]")).to_have_count(0)
+        page.click("#explainer-reset")
+        expect(page.locator("#policy-setting")).to_have_text("All settings")
+        assert_histogram(page, doc["groups"]["all"], synthetic_policy()["policies"][2], 47)
         assert requested == before
         assert not urlsplit(page.url).query
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
+
+
+def assert_histogram(page, group, policy, reading):
+    histogram = page.locator(HIST)
+    geometry = histogram.evaluate("""svg => {
+        const ticks = [...svg.querySelectorAll('.policy-histogram-grid')].map(line => {
+            const label = line.nextElementSibling, bounds = label.getBoundingClientRect();
+            const y = new DOMPoint(line.x1.baseVal.value, line.y1.baseVal.value)
+                .matrixTransform(line.getScreenCTM()).y;
+            return [Number(label.textContent), y, bounds.top, bounds.bottom];
+        });
+        const marks = (selector, bin, kind) => [...svg.querySelectorAll(selector)].map(rect => {
+            const {top, bottom} = rect.getBoundingClientRect();
+            return [Number(rect.dataset[bin]), rect.dataset[kind], top, bottom];
+        });
+        return {ticks, bars: marks('rect[data-bin]', 'bin', 'call'),
+                errors: marks('rect[data-error]', 'display', 'error')};
+    }""")
+    ticks = geometry["ticks"]
+    assert len(ticks) >= 2 and ticks[0][0] == 0
+    assert all(top <= y <= bottom for _, y, top, bottom in ticks)
+    baseline, top_tick, top_y = ticks[0][1], ticks[-1][0], ticks[-1][1]
+    assert baseline > top_y and top_tick > 0
+    pixels_per_occasion = (baseline - top_y) / top_tick
+    for value, y, _, _ in ticks:
+        assert y == pytest.approx(baseline - value * pixels_per_occasion, abs=0.12)
+
+    def check_marks(marks, expected):
+        assert [(display, kind) for display, kind, _, _ in marks] == [
+            (display, kind) for display, kind, _ in expected
+        ]
+        for (_, _, top, bottom), (_, _, hundredths) in zip(marks, expected, strict=True):
+            assert bottom == pytest.approx(baseline, abs=0.12)
+            assert top == pytest.approx(baseline - hundredths / 100 * pixels_per_occasion, abs=0.12)
+
+    calls = (
+        ["refer"]
+        + [call for call, first, last in region_runs(policy) for _ in range(first, last + 1)]
+        + ["refer"]
+    )
+    check_marks(geometry["bars"], list(zip(range(19, 102), calls, group["total"], strict=True)))
+    expected = []
+    for i, call in enumerate(calls):
+        if call != "refer":
+            name = "missed" if call == "negative" else "falsePositive"
+            if mass := group[name][i]:
+                expected.append((i + 19, name, mass))
+    check_marks(geometry["errors"], expected)
+    expect(histogram.locator("[data-selected-reading]")).to_have_attribute(
+        "data-selected-reading", str(reading)
+    )
+
+
+def assert_histogram_alignment(page):
+    deviations = page.evaluate(
+        """() => {
+          const overview = document.querySelector('#explainer-overview svg[data-panel="probability"]');
+          const hist = document.querySelector('#policy-histogram');
+          return [...overview.querySelectorAll('.overview-x-tick')].map(tick => {
+            const bin = hist.querySelector(`rect[data-bin="${tick.textContent}"]`);
+            const p = new DOMPoint(tick.x.baseVal.getItem(0).value, 0).matrixTransform(tick.getScreenCTM());
+            const q = new DOMPoint(bin.x.baseVal.value + bin.width.baseVal.value / 2, 0)
+              .matrixTransform(bin.getScreenCTM());
+            return Math.abs(p.x - q.x);
+          });
+        }"""
+    )
+    assert len(deviations) == 5
+    assert max(deviations) < 0.6
+
+
+def test_histogram_detects_an_incorrect_vertical_scale(page, policy_url):
+    doc = mock_policy(page, histogram=True)
+    page.goto(policy_url, wait_until="domcontentloaded")
+    expect(page.locator(HIST + " rect[data-bin]")).to_have_count(83)
+    group, row = doc["groups"]["all"], synthetic_policy()["policies"][2]
+    assert_histogram(page, group, row, 47)
+    # Double the heights of every total and error portion, leaving the labeled axis in place.
+    page.locator(HIST + " rect").evaluate_all("""bars => {
+        for (const bar of bars) {
+            const height = Number(bar.getAttribute("height"));
+            bar.setAttribute("y", Number(bar.getAttribute("y")) - height);
+            bar.setAttribute("height", 2 * height);
+        }
+    }""")
+    with pytest.raises(AssertionError):
+        assert_histogram(page, group, row, 47)
+
+
+@pytest.mark.parametrize(
+    "failure", ["checksum", "denominator", "error outside calls", "pooled revision"]
+)
+def test_histogram_validation_keeps_verified_pooled_fallback(page, policy_url, failure):
+    def damage(document):
+        if failure == "denominator":
+            document["groups"]["icu"]["total"][0] = 500
+        elif failure == "error outside calls":
+            document["groups"]["all"]["missed"][0] = 0
+        elif failure == "pooled revision":
+            document["pooled_policy_sha256"] = "f" * 64
+
+    mock_policy(
+        page,
+        histogram=True,
+        histogram_transform=damage,
+        histogram_response=b"{}" if failure == "checksum" else None,
+    )
+    page.goto(policy_url, wait_until="domcontentloaded")
+    expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
+    expect(page.locator("#policy-status")).to_contain_text("are unavailable")
+    expect(page.locator(STRIP)).to_be_visible()
+    expect(page.locator(HIST)).to_be_hidden()
+    expect(page.locator("#policy-setting")).to_have_text("All settings")
+    page.select_option("#explainer-setting", "icu")
+    expect(page.locator("#policy-view")).to_be_hidden()
+    expect(page.locator("#policy-status")).to_contain_text("Critical Care Billing")
+    expect(page.locator("#policy-status")).to_contain_text("All settings")
 
 
 @pytest.mark.parametrize(
@@ -264,7 +510,7 @@ def test_bad_policy_keeps_prediction(page, policy_url, failure, status):
         document["policies"][1]["id"] = "abg_all"
     payload = b"{}" if failure == "incorrect hash" else None
     mock_policy(page, document=document, response_bytes=payload, status=status)
-    page.goto(policy_url)
+    page.goto(policy_url, wait_until="domcontentloaded")
     expect(page.locator("#policy-status")).to_contain_text(
         re.compile("unavailable|could not|verif|fail", re.I)
     )
@@ -287,7 +533,7 @@ def test_policy_survives_bad_prediction_and_preserves_partial_intervals(page, po
     empty["negative"], empty["positive"] = [20, 49], [50, 100]
     mock_policy(page, document=document)
     page.route("**/assets/data/conditional-lookup.json", lambda route: route.fulfill(body=b"{}"))
-    page.goto(policy_url)
+    page.goto(policy_url, wait_until="domcontentloaded")
     expect(page.locator("#explainer-status")).to_contain_text(re.compile("verif|unavailable", re.I))
     expect(policy_range_label(page, row["id"])).to_have_text("ABG at 20–99 mmHg")
     expect(policy_range_label(page, singleton["id"])).to_have_text("ABG at 50 mmHg")
@@ -313,7 +559,7 @@ def test_static_exhibits_remain_available(browser, policy_url, javascript):
             mock_policy(page, pin_present=False)
         requested = []
         page.on("request", lambda request: requested.append(request.url))
-        page.goto(policy_url)
+        page.goto(policy_url, wait_until="domcontentloaded")
         if javascript:
             expect(page.locator("#explainer-distribution .posterior-line")).to_be_visible()
         expect(page.locator("#policy-view")).to_be_hidden()
@@ -324,7 +570,7 @@ def test_static_exhibits_remain_available(browser, policy_url, javascript):
 def test_wrong_graphics_fail_even_with_correct_numbers(page, policy_url):
     doc = synthetic_policy()
     mock_policy(page, document=doc)
-    page.goto(policy_url)
+    page.goto(policy_url, wait_until="domcontentloaded")
     row = next(r for r in doc["policies"] if r["id"] == "fixed_40_50")
     policy_choice(page, row["id"]).check()
     assert_strip(page, row)

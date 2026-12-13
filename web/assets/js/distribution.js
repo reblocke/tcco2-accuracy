@@ -1,4 +1,4 @@
-// All numerical series, quantiles and tail estimates come from Python.
+// Draw the supplied series, quantiles and tail estimates.
 // View controls change only the plotted range and the highlighted threshold.
 const views = new WeakMap();
 const percent = (x) => (100 * x).toFixed(2) + "%";
@@ -112,6 +112,7 @@ export function showDistribution(host, model, tailHost) {
   const forward = kind === "agreement",
     summary = kind === "summary";
   const conditional = !forward && !summary;
+  const likelihoodOverlay = conditional && model.likelihoodDensity;
   const smooth = dense || (model.display && x.length > 1);
   // The demo uses quarter-mmHg bins. Other smooth curves are already densities.
   const displayX = smooth && model.display ? model.display.x : x;
@@ -120,18 +121,20 @@ export function showDistribution(host, model, tailHost) {
   const posteriorDensity =
     model.display?.posterior_density ?? (dense ? mass.map((v) => v * 4) : null);
   const likelihoodX = conditional ? curve.x.map((offset) => offset + tc) : [];
-  const maximum = conditional
+  const maximum = conditional && !likelihoodOverlay
     ? curve.density.reduce((m, v) => Math.max(m, v), 0)
     : 1;
-  const relative = conditional ? curve.density.map((v) => v / maximum) : [];
+  const likelihoodValues = model.likelihoodDensity ?? (
+    conditional ? curve.density.map((v) => v / maximum) : []
+  );
   function likelihoodAt(v) {
     if (!conditional || v < likelihoodX[0] || v > likelihoodX.at(-1))
       return null;
     const i = nearest(likelihoodX, v);
-    if (v === likelihoodX[i]) return relative[i];
+    if (v === likelihoodX[i]) return likelihoodValues[i];
     const j = likelihoodX[i] < v ? i + 1 : i - 1;
     const fraction = (v - likelihoodX[i]) / (likelihoodX[j] - likelihoodX[i]);
-    return relative[i] + fraction * (relative[j] - relative[i]);
+    return likelihoodValues[i] + fraction * (likelihoodValues[j] - likelihoodValues[i]);
   }
   const sameView =
     previous?.kind === kind && previous?.source === model.subtitle;
@@ -243,6 +246,7 @@ export function showDistribution(host, model, tailHost) {
           ["prior", model.compareSettings ? "Reference PaCO₂ (prior)"
             : model.view ? "Before the TcCO₂ reading (prior)" : "Prior"],
         ];
+    if (likelihoodOverlay) series.push(["likelihood", "Likelihood (scaled for display)"]);
     for (const [cls, text] of series) html(legend, "span", text, cls);
   } else {
     html(legend, "span", "Summary-only lookup · distribution unavailable");
@@ -308,7 +312,7 @@ export function showDistribution(host, model, tailHost) {
       right = width - (forward || summary || model.display ? 14 : 39);
     const top = 52,
       bottom = summary ? 82 : 190,
-      axis = conditional ? bottom + 108 : bottom,
+      axis = conditional && !likelihoodOverlay ? bottom + 108 : bottom,
       height = axis + 48;
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     const text = (x, y, str, anchor = "middle", cls = "") =>
@@ -482,12 +486,15 @@ export function showDistribution(host, model, tailHost) {
           class: "prior-dot",
         });
     }
-    if (conditional) {
+    if (likelihoodOverlay) {
+      const visible = segment(likelihoodX, lo, hi, likelihoodValues);
+      if (visible.length >= 2)
+        shape(svg, "path", { d: trace(visible, 1, y), class: "likelihood-line" });
+    } else if (conditional) {
       text(
         left,
         bottom + 27,
-        model.compareSettings ? "Relative likelihood of TcCO₂ (unitless)"
-          : model.view ? "Relative likelihood of the reading" : model.display
+        model.view ? "Relative likelihood of the reading" : model.display
           ? "Relative likelihood at observed values"
           : "Relative likelihood",
         "start",
@@ -503,11 +510,11 @@ export function showDistribution(host, model, tailHost) {
       if (model.display && !model.view) {
         const points = shown.map(
           (i) =>
-            "M" + sx(x[i]).toFixed(2) + "," + sy(relative[i]).toFixed(2) + "v0",
+            "M" + sx(x[i]).toFixed(2) + "," + sy(likelihoodValues[i]).toFixed(2) + "v0",
         );
         shape(svg, "path", { d: points.join(" "), class: "likelihood-points" });
       } else {
-        const visible = segment(likelihoodX, lo, hi, relative);
+        const visible = segment(likelihoodX, lo, hi, likelihoodValues);
         if (visible.length >= 2)
           shape(svg, "path", {
             d: trace(visible, 1, sy),
@@ -592,8 +599,8 @@ export function showDistribution(host, model, tailHost) {
       });
     }
     const info = [];
-    if (model.compareSettings)
-      info.push("Relative likelihood shows how well each PaCO₂ explains the observed TcCO₂. Its peak is scaled to 1.");
+    if (likelihoodOverlay)
+      info.push("The dotted likelihood curve is scaled to an area of 1 across the released grid. It shows how well each PaCO₂ explains the observed TcCO₂.");
     if (conditional && !model.view) {
       const coverage = (weights) => percent(shown.reduce((s, i) => s + weights[i], 0));
       info.push("The view from " + value(lo) + " to " + value(hi) +
@@ -644,7 +651,7 @@ export function showDistribution(host, model, tailHost) {
       selectedIndex = Math.min(shown.at(-1), Math.max(shown[0], i));
       const v = x[selectedIndex];
       const likelihood = model.display && !model.view
-        ? relative[selectedIndex]
+        ? likelihoodValues[selectedIndex]
         : likelihoodAt(v);
       cursor.style.display = "";
       cursor.setAttribute("x1", sx(v));
@@ -656,7 +663,7 @@ export function showDistribution(host, model, tailHost) {
           ? "Density " + value(density[selectedIndex]) + " per mmHg"
           : model.view ? "Posterior " + value(posteriorDensity[selectedIndex]) +
             " · Prior " + value(priorDensity[selectedIndex]) + " per mmHg" +
-            " · Relative likelihood " +
+            (likelihoodOverlay ? " · Scaled likelihood " : " · Relative likelihood ") +
             (likelihood == null ? "outside verified grid" : value(likelihood))
           : (model.display
               ? "Observed value · Posterior mass "

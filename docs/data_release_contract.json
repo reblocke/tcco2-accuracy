@@ -225,9 +225,18 @@
     "receipt": "models/pages/pooled-reflex-abg-release.json",
     "receipt_sha256": "a725e505d1b852113d17838890cace772782dc93a4a18223ec1917d855da805f"
   },
+  "reflex_abg_histograms": {
+    "version": "reflex_abg_histograms_v1",
+    "source": "models/pages/reflex-abg-histograms.json",
+    "staged": "web/assets/data/reflex-abg-histograms.json",
+    "sha256": "6aeeceae2ac37e81beec2b93b35a6c53b45af396ab649d3ffd1d31185e68b17b",
+    "receipt": "models/pages/reflex-abg-histograms-release.json",
+    "receipt_sha256": "a4f1d233273d0467905638f8177512b7bcdd6f19023fa1f5f303d69ec2105949"
+  },
   "pages_data_allowlist": [
     "web/assets/data/prediction-plots.json",
     "web/assets/data/pooled-reflex-abg.json",
+    "web/assets/data/reflex-abg-histograms.json",
     "web/assets/data/summary.json",
     "web/assets/data/synthetic-lookup.json",
     "web/assets/data/conditional-lookup.json",
@@ -303,6 +312,7 @@
     "private_manuscript_referral": ["cuts", "places", "referral", "efficiency", "FN", "FP"],
     "private_manuscript_statistics": ["simultaneous_paco2_at_tc47", "pooled_equal_5_percent", "paired_pooled_changes"],
     "private_manuscript_manifest": ["inputs", "exhibit_sources", "lock_sha256", "source_files", "outputs"],
+    "private_reflex_abg_histogram_verification": ["exporter_sha256", "packet_manifest_sha256", "rounded_registry_sha256", "pooled_policy_sha256", "groups"],
     "private_manuscript_table": ["table-1", "table-s1", "table-s2", "table-s3", "table-s4"]
   },
   "manuscript_table_signatures": {

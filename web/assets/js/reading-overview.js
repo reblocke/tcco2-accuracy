@@ -1,5 +1,12 @@
 const firstReading = 20;
 const lastReading = 100;
+const xLeft = 44;
+const rightMargin = 22;
+
+export function overviewX(width, reading) {
+  return xLeft + (reading - firstReading) * (width - rightMargin - xLeft) / (lastReading - firstReading);
+}
+
 const svgNS = "http://www.w3.org/2000/svg";
 
 function mark(parent, name, attributes, text) {
@@ -41,19 +48,22 @@ const tails = [
   { index: 1, cutoff: 52, labelAt: 55, color: "#80451f", dash: "5 3" },
 ];
 
-function drawFrame(svg, rows, width) {
+function drawFrame(svg, rows, width, reference) {
   const pressure = svg.dataset.panel === "pressure";
-  const left = 44, right = width - 15;
+  const referenceWidth = pressure ? Math.min(86, width * 0.18) : 0;
+  const plotWidth = width - referenceWidth;
+  const left = xLeft, right = overviewX(plotWidth, lastReading);
   const top = 25, bottom = 153, height = 198;
   const maximum = pressure ? 120 : 100;
-  const x = (reading) => left + (reading - firstReading) * (right - left) / (lastReading - firstReading);
+  const x = (reading) => overviewX(plotWidth, reading);
   const y = (value) => bottom - value / maximum * (bottom - top);
   svg.replaceChildren();
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("height", height);
   const labelStyle = { "font-size": 12, fill: "#384e50" };
+  const referenceRight = width - 7;
   for (const tick of pressure ? [0, 30, 60, 90, 120] : [0, 25, 50, 75, 100]) {
-    mark(svg, "line", { class: "overview-grid", x1: left, x2: right, y1: y(tick), y2: y(tick), stroke: "#cedbd8" });
+    mark(svg, "line", { class: "overview-grid", x1: left, x2: pressure ? referenceRight : right, y1: y(tick), y2: y(tick), stroke: "#cedbd8" });
     mark(svg, "text", { ...labelStyle, class: "overview-y-tick", x: left - 7, y: y(tick) + 4, "text-anchor": "end" },
       pressure ? tick : tick + "%");
   }
@@ -82,6 +92,23 @@ function drawFrame(svg, rows, width) {
     const medians = qualifiedRuns(rows, (r) => [qualified(r, "interval", 1)]);
     mark(svg, "path", { class: "overview-median", d: medians.map(linePath).join(" "),
       fill: "none", stroke: pressureColor, "stroke-width": 2.5, "stroke-linecap": "round" });
+
+    // Reuse the main PaCO₂ scale and the released prior curve. Width encodes density.
+    const referenceLeft = right + 14;
+    mark(svg, "text", { ...labelStyle, class: "overview-axis-title", x: referenceRight, y: 14,
+      "text-anchor": "end" }, "Reference density");
+    mark(svg, "line", { class: "overview-reference-axis", x1: referenceLeft, x2: referenceRight,
+      y1: bottom, y2: bottom, stroke: "#9fb1ac" });
+    mark(svg, "line", { x1: referenceLeft, x2: referenceLeft, y1: top, y2: bottom, stroke: "#9fb1ac" });
+    const referencePath = [];
+    for (const [i, pressureValue] of reference.x.entries()) {
+      if (pressureValue > maximum) break;
+      const density = reference.density[i];
+      const position = referenceLeft + density / reference.max * (referenceRight - referenceLeft);
+      referencePath.push((i ? "L" : "M") + position.toFixed(2) + "," + y(pressureValue).toFixed(2));
+    }
+    mark(svg, "path", { class: "overview-reference-density", d: referencePath.join(" "),
+      fill: "none", stroke: "#735b86", "stroke-width": 1.8, "stroke-dasharray": "5 3" });
   } else {
     for (const tail of tails) {
       const probability = (row) => {
@@ -131,6 +158,7 @@ function drawFrame(svg, rows, width) {
     const screen = svg.getScreenCTM();
     if (!screen) return null;
     const p = new DOMPoint(clientX, clientY).matrixTransform(screen.inverse());
+    if (pressure && p.x > right + 5) return null;
     return Math.round(firstReading + (p.x - left) * (lastReading - firstReading) / (right - left));
   }
   return { select, readingAt };
@@ -139,6 +167,7 @@ function drawFrame(svg, rows, width) {
 export function createReadingOverview(host, onSelect) {
   const panels = [...host.querySelectorAll("svg[data-panel]")].map((svg) => ({ svg, frame: null, width: 0 }));
   let currentRows = null, currentReading = null, currentThreshold = 45, currentSetting = "";
+  let reference = null;
   function render() {
     for (const panel of panels) {
       const { svg } = panel;
@@ -153,7 +182,7 @@ export function createReadingOverview(host, onSelect) {
       const width = Math.round(svg.getBoundingClientRect().width);
       if (width <= 60) continue;
       if (!panel.frame || width !== panel.width || panel.rows !== currentRows) {
-        panel.frame = drawFrame(svg, currentRows, width);
+        panel.frame = drawFrame(svg, currentRows, width, reference);
         panel.rows = currentRows;
         panel.width = width;
       }
@@ -207,7 +236,8 @@ export function createReadingOverview(host, onSelect) {
   }
   const observer = new ResizeObserver(render);
   for (const panel of panels) observer.observe(panel.svg);
-  return (rows, reading, threshold, settingLabel) => {
+  return (rows, reading, threshold, settingLabel, referenceDensity = null) => {
+    reference = referenceDensity;
     const valid = Number.isInteger(reading) && reading >= firstReading && reading <= lastReading;
     currentRows = valid && rows?.length === lastReading - firstReading + 1 ? rows : null;
     currentReading = reading;

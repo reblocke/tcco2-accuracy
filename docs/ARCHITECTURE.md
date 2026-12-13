@@ -22,8 +22,8 @@ The repository-root `analysis/` package verifies cached scientific inputs, selec
 ## Static App
 
 - `research.js` links the predicted PaCO₂, the plots across TcCO₂ readings and the arterial distribution on the homepage. `paired.js` runs the Quick calculator at `calculator.html`.
-- `public-prediction.js` verifies and loads the approved lookup and rounded drawing coordinates for both pages. `distribution.js` renders their shared SVG chart.
-- `reflex-policy.js` loads the approved pooled policy summary with the homepage. The seven strategy choices update the device-display regions and modeled outcomes independently of the prediction controls.
+- `public-prediction.js` verifies the lookup and rounded drawing coordinates. `distribution.js` overlays the area-scaled likelihood on the homepage and draws a separate relative-likelihood panel in the Quick calculator. `reading-overview.js` uses the released reference density on the interval plot’s arterial axis.
+- `reflex-policy.js` uses the selected population and reading to display whole-number device policies. The histogram release supplies rounded per-display counts and the three subgroup summaries. The separately verified pooled file supplies All settings policy rows. Policy outcome estimates come from the manuscript results.
 - `lookup.js` handles the synthetic example and local summary lookup. `app.js` passes advanced prior uploads to `web/pyodide_worker.js`, which runs Python with a setting-specific public agreement kernel.
 - The research page also explains signed disagreement for a future paired observation. [Web app methods and controls](WEB_APP.md)
 
@@ -36,8 +36,9 @@ which records the bundle checksum and staged assets. The page pins the upload sc
 be edited by hand.
 
 The staged data comprise the approved conditional lookup, rounded prediction
-plots, pooled reflex ABG summary, synthetic lookup, agreement summary, and four
-public NPZ agreement kernels. The separate Python allowlist provides the browser
+plots, pooled reflex ABG summary, four-setting policy histogram, synthetic lookup,
+agreement summary and four public NPZ agreement kernels. Staging checks the histogram
+and its release receipt against the hashes in the release contract. The separate Python allowlist provides the browser
 contract. [Deployment and asset names](DEPLOY_PAGES.md) · [Release contract](data_release_contract.json)
 
 ## Data Strategy

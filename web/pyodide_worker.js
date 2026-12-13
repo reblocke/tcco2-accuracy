@@ -4,7 +4,14 @@ let initialization;
 async function getRuntime() {
   const expected = new URL(self.location.href).searchParams.get("bundle");
   const archive = await verifiedAsset("pages.zip", expected);
-  importScripts(indexURL + "pyodide.js");
+  const runtimeScript = indexURL + "pyodide.js";
+  try {
+    importScripts(runtimeScript);
+  } catch (error) {
+    if (error.name !== "NetworkError") throw error;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    importScripts(runtimeScript);
+  }
   const py = await loadPyodide({ indexURL });
   await py.loadPackage(["numpy", "pandas", "scipy"]);
   py.FS.writeFile("/home/pyodide/pages.zip", archive);
@@ -33,7 +40,10 @@ const kernels = new Map();
 self.onmessage = async ({ data }) => {
   const { id, group, hash, target, prior, tc, threshold } = data;
   try {
-    const py = await (initialization ??= getRuntime());
+    const py = await (initialization ??= getRuntime().catch((error) => {
+      initialization = undefined;
+      throw error;
+    }));
     if (!kernels.has(group)) {
       kernels.set(
         group,
