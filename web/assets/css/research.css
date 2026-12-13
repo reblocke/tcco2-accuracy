@@ -128,6 +128,11 @@
   vertical-align: top;
   border-bottom: 1px solid var(--line);
 }
+.agreement-studies td, .agreement-studies thead th:last-child {
+  background: transparent;
+  color: var(--ink);
+}
+.agreement-studies td { font-weight: normal; }
 @media (max-width: 760px) {
   .agreement-studies { display: table; }
   .agreement-studies thead {
